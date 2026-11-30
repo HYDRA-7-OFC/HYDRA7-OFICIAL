@@ -205,17 +205,20 @@
       db.from("membros_f7").select("id,nick,nome,funcao,ativo")
     ]);
     if(linkError||memberError){$("tableWrap").innerHTML='<p class="admin-error">Erro ao carregar jogadores das Lines: '+escapeHtml(linkError?.message||memberError?.message)+'</p>';return;}
+    const activeMembers=(members||[]).filter(m=>m.ativo!==false);
+    const assignedIds=new Set((links||[]).map(x=>String(x.membro_id)));
+    const unassigned=activeMembers.filter(m=>!assignedIds.has(String(m.id)));
     const targetForRole=value=>{
       const key=roleKey(value);
       if(key==="rush")return 125;
       if(key==="cura"||key==="gas"||key==="suporte")return 70;
       return null;
     };
-    const html=lines.map(line=>{
+    const lineCards=lines.map(line=>{
       const lineLinks=(links||[]).filter(x=>String(x.line_id)===String(line.id));
       const ids=lineLinks.map(x=>String(x.membro_id));
-      const players=(members||[]).filter(m=>ids.includes(String(m.id))&&m.ativo!==false);
-      const captain=(members||[]).find(m=>String(m.id)===String(line.capitao_id));
+      const players=activeMembers.filter(m=>ids.includes(String(m.id)));
+      const captain=activeMembers.find(m=>String(m.id)===String(line.capitao_id));
       const roster=players.map(m=>{
         const link=lineLinks.find(x=>String(x.membro_id)===String(m.id));
         const role=link?.funcao||m.funcao||"";
@@ -224,19 +227,47 @@
       const complete=roster.length>0&&roster.every(p=>p.target!==null);
       const total=complete?roster.reduce((sum,p)=>sum+p.target,0):null;
       const targetMarkup='<div class="admin-line-target" data-line-target><span>META CALCULADA DA LINE</span><strong>'+(complete?total+' PONTOS':'PENDENTE')+'</strong><small>'+(complete?'Meta total somando a função de cada jogador':'Defina uma função válida para todos os jogadores')+'</small></div>';
-      return '<article class="admin-line-card"><div class="admin-line-card-head"><div><span class="admin-line-kicker">FORMAÇÃO OFICIAL HYDRA 7</span><h3>'+escapeHtml(line.nome)+'</h3></div><span class="admin-line-count">'+players.length+' MEMBRO(S)</span></div><p class="admin-line-captain">CAPITÃO: <strong>'+escapeHtml(captain?.nick||captain?.nome||"Não definido")+'</strong></p><p class="admin-line-description">'+escapeHtml(line.descricao||"Sem descrição cadastrada.")+'</p>'+targetMarkup+'<div class="admin-line-roster">'+(roster.length?roster.map(p=>{
-        return '<div class="admin-line-roster-member"><span class="admin-line-avatar">'+escapeHtml(String(p.member.nick||p.member.nome||"HYDRA 7").trim().slice(0,2).toUpperCase())+'</span><span><strong>'+escapeHtml(p.member.nick||p.member.nome||"Jogador")+'</strong><small>'+escapeHtml(p.role||"Função não definida")+'</small></span>'+(p.target!==null?'<span class="admin-line-player-target">'+p.target+' pts</span>':'<span class="admin-line-player-target pending">Meta pendente</span>')+'</div>';
-      }).join(""):'<p class="admin-line-empty">Nenhum jogador vinculado. Clique em JOGADORES para montar esta equipe.</p>')+'</div><div class="admin-line-actions"><button type="button" class="button button-red" data-players="'+line.id+'">JOGADORES</button><button type="button" class="button button-outline" data-edit="'+line.id+'">EDITAR LINE</button><button type="button" class="button button-outline line-delete" data-delete="'+line.id+'">EXCLUIR</button></div></article>';
+      return '<article class="admin-line-card"><div class="admin-line-card-head"><div><span class="admin-line-kicker">FORMAÇÃO OFICIAL HYDRA 7</span><h3>'+escapeHtml(line.nome)+'</h3></div><span class="admin-line-count">'+players.length+' MEMBRO(S)</span></div><p class="admin-line-captain">CAPITÃO: <strong>'+escapeHtml(captain?.nick||captain?.nome||"Não definido")+'</strong></p><p class="admin-line-description">'+escapeHtml(line.descricao||"Sem descrição cadastrada.")+'</p>'+targetMarkup+'<div class="admin-line-roster">'+(roster.length?roster.map(p=>'<div class="admin-line-roster-member"><span class="admin-line-avatar">'+escapeHtml(String(p.member.nick||p.member.nome||"HYDRA 7").trim().slice(0,2).toUpperCase())+'</span><span><strong>'+escapeHtml(p.member.nick||p.member.nome||"Jogador")+'</strong><small>'+escapeHtml(p.role||"Função não definida")+'</small></span>'+(p.target!==null?'<span class="admin-line-player-target">'+p.target+' pts</span>':'<span class="admin-line-player-target pending">Meta pendente</span>')+'</div>').join(""):'<p class="admin-line-empty">Nenhum jogador vinculado. Clique em JOGADORES para montar esta equipe.</p>')+'</div><div class="admin-line-actions"><button type="button" class="button button-red" data-players="'+line.id+'">JOGADORES</button><button type="button" class="button button-outline" data-edit="'+line.id+'">EDITAR LINE</button><button type="button" class="button button-outline line-delete" data-delete="'+line.id+'">EXCLUIR</button></div></article>';
     }).join("");
     const showTargets=localStorage.getItem("hydra7_show_line_targets")!=="false";
-    $("tableWrap").innerHTML='<div class="admin-lines-heading"><div><h3>LINES CADASTRADAS</h3><p>Gerencie as formações e acompanhe as metas calculadas por função.</p></div><label class="admin-lines-target-toggle"><input id="adminShowLineTargets" type="checkbox" '+(showTargets?'checked':'')+'><span>Mostrar metas calculadas</span></label><span>'+lines.length+' LINE(S)</span></div><div class="admin-line-grid">'+html+'</div>';
+    const tabs='<div class="admin-lines-subtabs"><button type="button" class="admin-lines-subtab active" data-lines-view="lines">LINES ('+lines.length+')</button><button type="button" class="admin-lines-subtab" data-lines-view="free">MEMBROS SEM LINE ('+unassigned.length+')</button></div>';
+    const heading='<div class="admin-lines-heading"><div><h3>ORGANIZAÇÃO DAS LINES</h3><p>Monte suas formações e acompanhe os jogadores disponíveis.</p></div><label class="admin-lines-target-toggle"><input id="adminShowLineTargets" type="checkbox" '+(showTargets?'checked':'')+'><span>Mostrar metas calculadas</span></label></div>';
+    $("tableWrap").innerHTML=heading+tabs+'<div id="adminLinesContent"><div class="admin-line-grid">'+(lineCards||'<p class="admin-line-empty">Nenhuma Line cadastrada.</p>')+'</div></div>';
     const targetToggle=$("adminShowLineTargets");
     const applyTargetVisibility=()=>{$("tableWrap").querySelectorAll("[data-line-target]").forEach(el=>el.hidden=!targetToggle.checked);};
     targetToggle.addEventListener("change",()=>{localStorage.setItem("hydra7_show_line_targets",String(targetToggle.checked));applyTargetVisibility();});
     applyTargetVisibility();
-    $("tableWrap").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openEditor(lines.find(x=>String(x.id)===b.dataset.edit))));
-    $("tableWrap").querySelectorAll("[data-players]").forEach(b=>b.addEventListener("click",()=>openLinePlayers(lines.find(x=>String(x.id)===b.dataset.players))));
-    $("tableWrap").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeRow(b.dataset.delete)));
+    const bindLineActions=()=>{
+      $("tableWrap").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>openEditor(lines.find(x=>String(x.id)===b.dataset.edit))));
+      $("tableWrap").querySelectorAll("[data-players]").forEach(b=>b.addEventListener("click",()=>openLinePlayers(lines.find(x=>String(x.id)===b.dataset.players))));
+      $("tableWrap").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeRow(b.dataset.delete)));
+    };
+    bindLineActions();
+    const freeTab=$("tableWrap").querySelector('[data-lines-view="free"]');
+    const linesTab=$("tableWrap").querySelector('[data-lines-view="lines"]');
+    const renderFreeMembers=()=>{
+      $("tableWrap").querySelectorAll("[data-lines-view]").forEach(b=>b.classList.toggle("active",b===freeTab));
+      const rows=unassigned.map(m=>'<article class="admin-free-member"><div><strong>'+escapeHtml(m.nick||m.nome||"Jogador")+'</strong><small>'+escapeHtml(m.nome&&m.nick&&m.nome!==m.nick?m.nome:"Sem Line atribuída")+'</small></div><div class="admin-free-member-assign"><select data-free-line="'+escapeHtml(m.id)+'"><option value="">Escolha a Line</option>'+lines.map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("")+'</select><select data-free-role="'+escapeHtml(m.id)+'"><option value="">Função</option><option>Rush</option><option>Cura</option><option>Gás</option><option>Suporte</option></select><button type="button" class="button button-red" data-assign-free="'+escapeHtml(m.id)+'">ADICIONAR</button></div></article>').join("");
+      $("adminLinesContent").innerHTML='<div class="admin-free-members-head"><div><h3>MEMBROS SEM LINE</h3><p>Jogadores ativos que ainda não estão vinculados a nenhuma formação.</p></div><button type="button" class="button button-outline" id="createLineFromFree">+ CRIAR LINE</button></div>'+(unassigned.length?'<div class="admin-free-members-list">'+rows+'</div>':'<div class="empty-state"><h3>TODOS OS MEMBROS ESTÃO EM UMA LINE</h3><p>Crie uma nova Line para continuar organizando o elenco.</p></div>');
+      $("createLineFromFree").addEventListener("click",()=>openEditor());
+      $("tableWrap").querySelectorAll("[data-assign-free]").forEach(button=>button.addEventListener("click",async()=>{
+        const id=button.dataset.assignFree;
+        const lineId=$("tableWrap").querySelector('[data-free-line="'+id+'"]').value;
+        const role=$("tableWrap").querySelector('[data-free-role="'+id+'"]').value;
+        if(!lineId||!role){setMessage("dashboardMessage","Escolha uma Line e uma função para adicionar o jogador.",true);return;}
+        button.disabled=true;
+        const {error}=await db.from("line_membros_f7").insert({line_id:lineId,membro_id:id,funcao:role});
+        if(error){setMessage("dashboardMessage","Não foi possível adicionar: "+error.message,true);button.disabled=false;return;}
+        setMessage("dashboardMessage","Jogador adicionado à Line.");
+        await loadRows();
+      }));
+    };
+    freeTab.addEventListener("click",renderFreeMembers);
+    linesTab.addEventListener("click",()=>{
+      $("tableWrap").querySelectorAll("[data-lines-view]").forEach(b=>b.classList.toggle("active",b===linesTab));
+      $("adminLinesContent").innerHTML='<div class="admin-line-grid">'+(lineCards||'<p class="admin-line-empty">Nenhuma Line cadastrada.</p>')+'</div>';
+      applyTargetVisibility();bindLineActions();
+    });
   }
   async function loadRows() {
     const s=sections[active];
