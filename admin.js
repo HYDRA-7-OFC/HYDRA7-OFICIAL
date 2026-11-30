@@ -73,16 +73,9 @@
       const {error}=await db.from("membros_f7").update({ativo:false}).eq("id",id);
       if(error){setMessage("dashboardMessage",error.message,true);return;}
 
-      // Ao retirar um membro do elenco, encerra também a inscrição aprovada correspondente.
-      if(member) {
-        let applicationUpdate=db.from("inscricoes_f7").update({status:"Removido"}).eq("status","Aprovado");
-        applicationUpdate=member.id_jogo
-          ? applicationUpdate.eq("jogador_id",String(member.id_jogo))
-          : applicationUpdate.eq("nick",member.nick||"");
-        const {error:applicationError}=await applicationUpdate;
-        if(applicationError){
-          setMessage("dashboardMessage","Membro removido do elenco, mas não foi possível atualizar a inscrição: "+applicationError.message,true);
-          await loadRows();return;
+      // A inscrição mantém seu status original; o membro é desativado no elenco.
+      setMessage("dashboardMessage","Membro removido do elenco oficial. A inscrição foi mantida no histórico.");
+      await loadRows();return;
         }
       }
       setMessage("dashboardMessage","Membro removido do elenco. A inscrição correspondente foi marcada como Removido.");
