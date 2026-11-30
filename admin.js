@@ -69,25 +69,20 @@
   async function removeRow(id, row=null) {
     if(!confirm(active==="membros"?"Este membro deixará de aparecer no site oficial. Deseja continuar?":"Tem certeza que deseja excluir este registro?")) return;
     if(active==="membros") {
-      const member=(await db.from("membros_f7").select("nick,id_jogo").eq("id",id).maybeSingle()).data;
       const {error}=await db.from("membros_f7").update({ativo:false}).eq("id",id);
       if(error){setMessage("dashboardMessage",error.message,true);return;}
-
-      // A inscrição mantém seu status original; o membro é desativado no elenco.
       setMessage("dashboardMessage","Membro removido do elenco oficial. A inscrição foi mantida no histórico.");
-      await loadRows();return;
-        }
-      }
-      setMessage("dashboardMessage","Membro removido do elenco. A inscrição correspondente foi marcada como Removido.");
-      await loadRows();return;
+      await loadRows();
+      return;
     }
-    if(active==="lines"){
+    if(active==="lines") {
       const {error:linkError}=await db.from("line_membros_f7").delete().eq("line_id",id);
       if(linkError){setMessage("dashboardMessage",linkError.message,true);return;}
     }
     const {error}=await db.from(sections[active].table).delete().eq("id",id);
     if(error){setMessage("dashboardMessage",error.message,true);return;}
-    setMessage("dashboardMessage","Registro excluído.");loadRows();
+    setMessage("dashboardMessage","Registro excluído.");
+    loadRows();
   }
   const normalizeSearch = value => String(value ?? "").normalize("NFKC").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const roleKey = value => {
