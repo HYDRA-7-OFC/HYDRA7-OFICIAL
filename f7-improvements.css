@@ -244,3 +244,21 @@
 .admin-lines-target-toggle{display:inline-flex;align-items:center;gap:9px;padding:9px 12px;background:#090b10;border:1px solid #343946;border-radius:7px;color:#f4f4f7;font-size:11px;font-weight:800;cursor:pointer}
 .admin-lines-target-toggle input{accent-color:#f0182d;width:16px;height:16px}
 @media(max-width:650px){.admin-lines-target-toggle{margin-top:10px}}
+
+
+/* Subabas Lines e membros ainda sem formação */
+.admin-lines-subtabs{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0 18px}
+.admin-lines-subtab{padding:11px 15px;background:#0b0d12;border:1px solid #343946;border-radius:7px;color:#c7cbd4;font-size:11px;font-weight:900;letter-spacing:.8px;cursor:pointer}
+.admin-lines-subtab.active{background:#291219;border-color:#f0182d;color:#ff929b;box-shadow:inset 0 -2px #f0182d}
+.admin-free-members-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin:0 0 15px;padding:16px;background:#11141b;border:1px solid #303542;border-radius:9px}
+.admin-free-members-head h3{margin:0 0 6px;color:#f4f4f7;font-size:16px}
+.admin-free-members-head p{margin:0;color:#aeb4c1;font-size:12px;line-height:1.5}
+.admin-free-members-list{display:flex;flex-direction:column;gap:9px}
+.admin-free-member{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 15px;background:linear-gradient(120deg,#171a22,#0d0f14);border:1px solid #343946;border-radius:8px}
+.admin-free-member>div:first-child{display:flex;flex-direction:column;gap:5px;min-width:0}
+.admin-free-member strong{color:#fff;font-size:13px;overflow-wrap:anywhere}
+.admin-free-member small{color:#aeb4c1;font-size:11px}
+.admin-free-member-assign{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.admin-free-member-assign select{min-width:125px;max-width:190px;padding:10px;background:#080a0f;border:1px solid #343946;border-radius:6px;color:#f4f4f7;font:12px Arial,Helvetica,sans-serif}
+.admin-free-member-assign button{white-space:nowrap}
+@media(max-width:720px){.admin-free-members-head,.admin-free-member{align-items:stretch;flex-direction:column}.admin-free-member-assign{display:grid;grid-template-columns:1fr 1fr}.admin-free-member-assign select{max-width:none;width:100%}.admin-free-member-assign button{grid-column:1/-1}}
