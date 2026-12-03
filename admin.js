@@ -15,9 +15,7 @@
     lines: { title:"LINES", desc:"Crie as equipes e organize as formações.", table:"lines_f7", fields:[
       ["nome","Nome da Line","text",true],["descricao","Descrição","textarea",false],["ativa","Ativa","checkbox",false]
     ], columns:["nome","descricao","ativa"] },
-    resultados: { title:"RESULTADOS", desc:"Registre pontuações e colocações dos jogadores.", table:"resultados_f7", fields:[
-      ["membro_id","ID do membro (opcional)","text",false],["nick","Nick","text",true],["pontos","Pontos","number",true],["colocacao","Colocação","number",false],["data_resultado","Data do resultado","date",true],["descricao","Descrição","textarea",false]
-    ], columns:["nick","pontos","colocacao","data_resultado","descricao"] },
+    resultados: { title:"RESULTADOS", desc:"Registre a pontuação da GG e confira automaticamente a meta de cada jogador.", table:"resultados_f7", fields:[], columns:[] },
     campeonatos: { title:"CAMPEONATOS", desc:"Registre campanhas e colocações da organização.", table:"campeonatos_f7", fields:[
       ["nome","Nome do campeonato","text",true],["colocacao","Colocação","text",false],["descricao","Descrição","textarea",false],["data_inicio","Data de início","date",false],["data_fim","Data de término","date",false]
     ], columns:["nome","colocacao","descricao","data_inicio","data_fim"] },
@@ -46,6 +44,7 @@
     return '<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+escapeHtml(val)+'" '+(required?'required':'')+'></label>';
   }
   function openEditor(row=null) {
+    if(active==="resultados"){openGGResultEditor();return;}
     const s=sections[active]; editingId=row?.id ?? null;
     $("editor").innerHTML='<form id="recordForm"><div class="editor-head"><h3>'+(row?'EDITAR '+s.title:'NOVO '+(active==="lines"?"LINE":s.title.slice(0,-1)))+'</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid">'+s.fields.map(f=>renderField(f,row?.[f[0]])).join("")+'</div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR LINE</button></div><p id="editorMessage" class="admin-message"></p></form>';
     $("editor").hidden=false;
@@ -257,8 +256,97 @@
       applyTargetVisibility();bindLineActions();
     });
   }
+  const ggTargetForRole = value => {
+    const key=roleKey(value);
+    if(key==="rush")return 125;
+    if(key==="cura"||key==="gas"||key==="suporte")return 70;
+    return null;
+  };
+  async function openGGResultEditor() {
+    const [{data:lines,error:lineError},{data:links,error:linkError},{data:members,error:memberError}]=await Promise.all([
+      db.from("lines_f7").select("id,nome").order("nome"),
+      db.from("line_membros_f7").select("line_id,membro_id,funcao"),
+      db.from("membros_f7").select("id,nick,nome").eq("ativo",true).order("nick")
+    ]);
+    if(lineError||linkError||memberError){setMessage("dashboardMessage","Não foi possível carregar os dados da GG: "+(lineError?.message||linkError?.message||memberError?.message),true);return;}
+    const editor=$("editor");
+    editor.innerHTML='<form id="ggResultForm"><div class="editor-head"><h3>NOVO RESULTADO DA GG</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid"><label class="field"><span>LINE</span><select id="ggLine" required><option value="">Selecione a Line</option>'+(lines||[]).map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("")+'</select></label><label class="field"><span>NICK DO JOGADOR</span><select id="ggMember" required disabled><option value="">Selecione primeiro a Line</option></select></label><label class="field"><span>PONTUAÇÃO NA GG</span><input id="ggPoints" type="number" min="0" step="1" required placeholder="Ex.: 132"></label><label class="field"><span>DATA DA GG</span><input id="ggDate" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label></div><div id="ggMetaPreview" class="gg-meta-preview"><span>FUNÇÃO E META</span><strong>Selecione uma Line e um jogador.</strong></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR RESULTADO</button></div><p id="editorMessage" class="admin-message"></p></form>';
+    editor.hidden=false;
+    editingId=null;
+    $("cancelEdit").addEventListener("click",()=>{editor.hidden=true;});
+    const lineSelect=$("ggLine"),memberSelect=$("ggMember"),preview=$("ggMetaPreview");
+    const getSelected=()=>{
+      const memberId=memberSelect.value;
+      const link=(links||[]).find(x=>String(x.line_id)===String(lineSelect.value)&&String(x.membro_id)===String(memberId));
+      const member=(members||[]).find(x=>String(x.id)===String(memberId));
+      const line=(lines||[]).find(x=>String(x.id)===String(lineSelect.value));
+      const role=link?.funcao||"";
+      return {member,line,role,target:ggTargetForRole(role)};
+    };
+    const updatePreview=()=>{
+      if(!lineSelect.value||!memberSelect.value){preview.innerHTML='<span>FUNÇÃO E META</span><strong>Selecione uma Line e um jogador.</strong>';return;}
+      const selected=getSelected();
+      if(!selected.member||!selected.role){preview.innerHTML='<span>FUNÇÃO NÃO DEFINIDA</span><strong>Edite os jogadores da Line e defina a função.</strong>';return;}
+      if(selected.target===null){preview.innerHTML='<span>FUNÇÃO: '+escapeHtml(selected.role)+'</span><strong>Não existe meta cadastrada para esta função.</strong>';return;}
+      preview.innerHTML='<span>FUNÇÃO NA LINE: '+escapeHtml(selected.role)+'</span><strong>META INDIVIDUAL: '+selected.target+' PONTOS</strong><small>A pontuação será comparada automaticamente com essa meta.</small>';
+    };
+    const updateMembers=()=>{
+      const lineId=lineSelect.value;
+      const assigned=(links||[]).filter(x=>String(x.line_id)===String(lineId));
+      const roster=assigned.map(link=>{
+        const member=(members||[]).find(m=>String(m.id)===String(link.membro_id));
+        return member?{...member,role:link.funcao||""}:null;
+      }).filter(Boolean);
+      memberSelect.innerHTML='<option value="">Selecione o jogador</option>'+roster.map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.nick||m.nome||"Jogador")+'</option>').join("");
+      memberSelect.disabled=!roster.length;
+      if(!roster.length)memberSelect.innerHTML='<option value="">Nenhum jogador cadastrado nesta Line</option>';
+      updatePreview();
+    };
+    lineSelect.addEventListener("change",updateMembers);
+    memberSelect.addEventListener("change",updatePreview);
+    $("ggResultForm").addEventListener("submit",async ev=>{
+      ev.preventDefault();
+      const selected=getSelected();
+      const points=Number($("ggPoints").value);
+      if(!selected.member||!selected.line){$("editorMessage").textContent="Selecione a Line e o jogador.";return;}
+      if(!selected.role||selected.target===null){$("editorMessage").textContent="Este jogador não possui uma função com meta cadastrada. Confira a função na Line.";return;}
+      if(!Number.isFinite(points)||points<0){$("editorMessage").textContent="Informe uma pontuação válida.";return;}
+      const hit=points>=selected.target;
+      const description="Line: "+selected.line.nome+" | Função: "+selected.role+" | Meta: "+selected.target+" pts | "+(hit?"META BATIDA":"META NÃO BATIDA");
+      const payload={membro_id:String(selected.member.id),nick:selected.member.nick||selected.member.nome||"Jogador",pontos:points,colocacao:null,data_resultado:$("ggDate").value,descricao:description};
+      const submit=ev.currentTarget.querySelector('button[type="submit"]');
+      submit.disabled=true;$("editorMessage").textContent="Salvando resultado...";
+      const {error}=await db.from("resultados_f7").insert(payload);
+      if(error){$("editorMessage").textContent="Não foi possível salvar: "+error.message;submit.disabled=false;return;}
+      editor.hidden=true;
+      setMessage("dashboardMessage",hit?"Resultado salvo: META BATIDA!":"Resultado salvo: META NÃO BATIDA.");
+      await renderResultsManager();
+    });
+    editor.scrollIntoView({behavior:"smooth",block:"start"});
+  }
+  async function renderResultsManager() {
+    $("sectionTitle").textContent=sections.resultados.title;
+    $("sectionDescription").textContent=sections.resultados.desc;
+    $("addButton").hidden=false;
+    $("addButton").textContent="+ REGISTRAR GG";
+    $("addButton").setAttribute("aria-label","Registrar resultado da GG");
+    $("tableWrap").innerHTML='<p class="admin-loading">Carregando resultados...</p>';
+    const {data,error}=await db.from("resultados_f7").select("*").order("data_resultado",{ascending:false}).limit(200);
+    if(error){$("tableWrap").innerHTML='<p class="admin-error">Erro ao carregar resultados: '+escapeHtml(error.message)+'</p>';return;}
+    if(!data?.length){$("tableWrap").innerHTML='<div class="empty-state"><h3>NENHUMA GG REGISTRADA</h3><p>Use REGISTRAR GG para lançar a pontuação de um jogador.</p></div>';return;}
+    const rows=data.map(r=>{
+      const desc=String(r.descricao||"");
+      const hit=desc.includes("META BATIDA")&&!desc.includes("META NÃO BATIDA");
+      const known=desc.includes("Meta:");
+      const status=known?(hit?"META BATIDA":"META NÃO BATIDA"):"REGISTRO ANTIGO";
+      return '<article class="gg-result-card"><div class="gg-result-top"><span>'+escapeHtml(r.data_resultado||"Data não informada")+'</span><span class="gg-result-status '+(hit?"hit":known?"miss":"old")+'">'+status+'</span></div><h3>'+escapeHtml(r.nick||"Jogador")+'</h3><strong class="gg-result-points">'+escapeHtml(r.pontos??"—")+' <small>PTS</small></strong><p>'+escapeHtml(desc||"Sem detalhes cadastrados.")+'</p><div class="row-actions"><button class="danger" data-delete="'+escapeHtml(r.id)+'">EXCLUIR RESULTADO</button></div></article>';
+    }).join("");
+    $("tableWrap").innerHTML='<div class="gg-results-grid">'+rows+'</div>';
+    $("tableWrap").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeRow(b.dataset.delete)));
+  }
   async function loadRows() {
     const s=sections[active];
+    if(active==="resultados"){await renderResultsManager();return;}
     $("sectionTitle").textContent=s.title;$("sectionDescription").textContent=s.desc;
     $("addButton").hidden=!!s.readOnly;
     $("addButton").textContent=active==="membros"?"+ ADICIONAR MEMBRO":"+ ADICIONAR";
