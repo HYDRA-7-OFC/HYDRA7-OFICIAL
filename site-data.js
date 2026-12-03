@@ -75,7 +75,7 @@
     $("publicLines").innerHTML=html;
   }
   async function loadResults(){
-    const {data,error}=await db.from("resultados_f7").select("nick,pontos,colocacao,data_resultado,descricao").order("data_resultado",{ascending:false}).limit(30);
+    const {data,error}=await db.from("resultados_f7").select("nick,pontos,colocacao,data_resultado,descricao").order("data_resultado",{ascending:false}).limit(2);
     if(error){empty("publicResults","RESULTADOS INDISPONÍVEIS","Não foi possível carregar os resultados.");}
     else if(!data?.length){empty("publicResults","PRÓXIMOS DESAFIOS","Os resultados das guerras e competições aparecerão nesta área.");}
     else $("publicResults").innerHTML=data.map(r=>card(r.nick||"Resultado HYDRA 7",[(r.colocacao? r.colocacao+"º lugar":""),(r.pontos!==null?r.pontos+" pontos":""),r.data_resultado].filter(Boolean).join(" • "),r.descricao||"")).join("");
