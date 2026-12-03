@@ -10,7 +10,7 @@
   const db = clientLib.createClient(window.F7_SUPABASE_URL, window.F7_SUPABASE_KEY);
   const sections = {
     membros: { title:"MEMBROS", desc:"Gerencie o elenco oficial.", table:"membros_f7", fields:[
-      ["nome","Nome","text",true],["nick","Nick no jogo","text",true],["id_jogo","ID do jogador","text",false],["patente","Patente","text",false],["funcao","Função","select",false,["Cura","Gás","Rush","Suporte","Full Gás","Coringa","Capitão"]],["ativo","Ativo","checkbox",false]
+      ["nome","Nome","text",true],["nick","Nick no jogo","text",true],["id_jogo","ID do jogador","text",false],["patente","Patente","text",false],["funcao","Função","select",false,["Cura","Gás","Rush","Suporte","Full Gás"]],["ativo","Ativo","checkbox",false]
     ], columns:["nome","nick","id_jogo","patente","funcao","ativo"] },
     lines: { title:"LINES", desc:"Crie as equipes e organize as formações.", table:"lines_f7", fields:[
       ["nome","Nome da Line","text",true],["descricao","Descrição","textarea",false],["ativa","Ativa","checkbox",false]
