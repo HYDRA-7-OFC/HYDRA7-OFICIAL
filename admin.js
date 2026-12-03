@@ -270,11 +270,11 @@
     ]);
     if(lineError||linkError||memberError){setMessage("dashboardMessage","Não foi possível carregar os dados da GG: "+(lineError?.message||linkError?.message||memberError?.message),true);return;}
     const editor=$("editor");
-    editor.innerHTML='<form id="ggResultForm"><div class="editor-head"><h3>NOVO RESULTADO DA GG</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid"><label class="field"><span>LINE</span><select id="ggLine" required><option value="">Selecione a Line</option>'+(lines||[]).map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("")+'</select></label><label class="field"><span>NICK DO JOGADOR</span><select id="ggMember" required disabled><option value="">Selecione primeiro a Line</option></select></label><label class="field"><span>PONTUAÇÃO NA GG</span><input id="ggPoints" type="number" min="0" step="1" required placeholder="Ex.: 132"></label><label class="field"><span>DATA DA GG</span><input id="ggDate" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label></div><div id="ggMetaPreview" class="gg-meta-preview"><span>FUNÇÃO E META</span><strong>Selecione uma Line e um jogador.</strong></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR RESULTADO</button></div><p id="editorMessage" class="admin-message"></p></form>';
+    editor.innerHTML='<form id="ggResultForm"><div class="editor-head"><h3>NOVO RESULTADO DA GG</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid"><label class="field"><span>LINE</span><select id="ggLine" required><option value="">Selecione a Line</option>'+(lines||[]).map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("")+'</select></label><label class="field"><span>PESQUISAR NICK DO JOGADOR</span><input id="ggMemberSearch" type="search" placeholder="Digite o nick, mesmo com símbolos..." autocomplete="off" disabled><small class="field-hint">A busca ignora símbolos, espaços e letras personalizadas.</small><select id="ggMember" required disabled><option value="">Selecione primeiro a Line</option></select></label><label class="field"><span>PONTUAÇÃO NA GG</span><input id="ggPoints" type="number" min="0" step="1" required placeholder="Ex.: 132"></label><label class="field"><span>DATA DA GG</span><input id="ggDate" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label></div><div id="ggMetaPreview" class="gg-meta-preview"><span>FUNÇÃO E META</span><strong>Selecione uma Line e um jogador.</strong></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR RESULTADO</button></div><p id="editorMessage" class="admin-message"></p></form>';
     editor.hidden=false;
     editingId=null;
     $("cancelEdit").addEventListener("click",()=>{editor.hidden=true;});
-    const lineSelect=$("ggLine"),memberSelect=$("ggMember"),preview=$("ggMetaPreview");
+    const lineSelect=$("ggLine"),memberSelect=$("ggMember"),memberSearch=$("ggMemberSearch"),preview=$("ggMetaPreview");
     const getSelected=()=>{
       const memberId=memberSelect.value;
       const link=(links||[]).find(x=>String(x.line_id)===String(lineSelect.value)&&String(x.membro_id)===String(memberId));
@@ -297,12 +297,29 @@
         const member=(members||[]).find(m=>String(m.id)===String(link.membro_id));
         return member?{...member,role:link.funcao||""}:null;
       }).filter(Boolean);
-      memberSelect.innerHTML='<option value="">Selecione o jogador</option>'+roster.map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.nick||m.nome||"Jogador")+'</option>').join("");
+      memberSelect.innerHTML='<option value="">Selecione o jogador encontrado</option>'+roster.map(m=>'<option value="'+escapeHtml(m.id)+'" data-search="'+escapeHtml(normalizeSearch((m.nick||"")+" "+(m.nome||"")))+'">'+escapeHtml(m.nick||m.nome||"Jogador")+'</option>').join("");
       memberSelect.disabled=!roster.length;
-      if(!roster.length)memberSelect.innerHTML='<option value="">Nenhum jogador cadastrado nesta Line</option>';
+      memberSearch.disabled=!roster.length;
+      memberSearch.value="";
+      if(!roster.length){memberSelect.innerHTML='<option value="">Nenhum jogador cadastrado nesta Line</option>';memberSearch.placeholder="Nenhum jogador nesta Line";}
+      else memberSearch.placeholder="Digite o nick, mesmo com símbolos...";
+      updatePreview();
+    };
+    const filterGGMembers=()=>{
+      const term=normalizeSearch(memberSearch.value);
+      let firstVisible="";
+      [...memberSelect.options].forEach((option,index)=>{
+        if(index===0){option.hidden=false;return;}
+        const matches=!term||(option.dataset.search||normalizeSearch(option.textContent)).includes(term);
+        option.hidden=!matches;
+        if(matches&&!firstVisible)firstVisible=option.value;
+      });
+      if(memberSelect.selectedOptions[0]?.hidden)memberSelect.value="";
+      if(term&&firstVisible&&memberSelect.value==="")memberSelect.value=firstVisible;
       updatePreview();
     };
     lineSelect.addEventListener("change",updateMembers);
+    memberSearch.addEventListener("input",filterGGMembers);
     memberSelect.addEventListener("change",updatePreview);
     $("ggResultForm").addEventListener("submit",async ev=>{
       ev.preventDefault();
