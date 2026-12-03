@@ -307,15 +307,17 @@
     };
     const filterGGMembers=()=>{
       const term=normalizeSearch(memberSearch.value);
-      let firstVisible="";
+      let exactMatch="";
+      let exactCount=0;
       [...memberSelect.options].forEach((option,index)=>{
         if(index===0){option.hidden=false;return;}
-        const matches=!term||(option.dataset.search||normalizeSearch(option.textContent)).includes(term);
+        const normalized=option.dataset.search||normalizeSearch(option.textContent);
+        const matches=!term||normalized.includes(term);
         option.hidden=!matches;
-        if(matches&&!firstVisible)firstVisible=option.value;
+        if(term&&normalized===term){exactMatch=option.value;exactCount++;}
       });
       if(memberSelect.selectedOptions[0]?.hidden)memberSelect.value="";
-      if(term&&firstVisible&&memberSelect.value==="")memberSelect.value=firstVisible;
+      if(term&&exactCount===1)memberSelect.value=exactMatch;
       updatePreview();
     };
     lineSelect.addEventListener("change",updateMembers);
