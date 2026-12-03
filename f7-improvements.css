@@ -271,3 +271,25 @@
 .hero-socials a{display:inline-flex;align-items:center;justify-content:center;min-height:37px;padding:10px 13px;background:rgba(17,19,25,.86);border:1px solid #3a3f4c;border-radius:6px;color:#e2e4ea;font-size:9px;font-weight:900;letter-spacing:1px;transition:background .2s,border-color .2s,transform .2s}
 .hero-socials a:hover{background:#291219;border-color:#f0182d;color:#fff;transform:translateY(-2px)}
 @media(max-width:600px){.hero-socials{margin-top:15px}.hero-socials>span{font-size:8px}.hero-socials a{flex:1;min-width:120px}.hero-recruitment-cta{letter-spacing:1px}}
+
+
+/* Registro de resultados da GG com meta automática por função */
+.gg-meta-preview{display:flex;flex-direction:column;gap:6px;margin:16px 0;padding:16px;background:linear-gradient(110deg,#291219,#12141b);border:1px solid #642532;border-left:3px solid #f0182d;border-radius:9px}
+.gg-meta-preview span{color:#ff929b;font-size:10px;font-weight:900;letter-spacing:1.2px}
+.gg-meta-preview strong{color:#fff;font-size:17px}
+.gg-meta-preview small{color:#b8bdc8;font-size:11px;line-height:1.5}
+.gg-results-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:13px}
+.gg-result-card{min-width:0;padding:17px;background:linear-gradient(145deg,#191c25,#0d0f14);border:1px solid #343946;border-top:3px solid #f0182d;border-radius:10px}
+.gg-result-top{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.gg-result-top>span:first-child{color:#aeb4c1;font-size:10px;font-weight:800}
+.gg-result-status{padding:6px 8px;border:1px solid;border-radius:5px;font-size:9px;font-weight:900;letter-spacing:.6px}
+.gg-result-status.hit{color:#55e0a2;background:#10251d;border-color:#246b4b}
+.gg-result-status.miss{color:#ff929b;background:#291219;border-color:#642532}
+.gg-result-status.old{color:#c7cbd4;background:#191d27;border-color:#454b59}
+.gg-result-card h3{margin:15px 0 5px;color:#fff;font-size:19px;overflow-wrap:anywhere}
+.gg-result-points{display:block;margin:7px 0 12px;color:#fff;font-size:29px;font-weight:900}
+.gg-result-points small{color:#ff929b;font-size:10px;letter-spacing:1px}
+.gg-result-card p{min-height:34px;margin:0 0 13px;color:#b8bdc8;font-size:11px;line-height:1.6;overflow-wrap:anywhere}
+.gg-result-card .row-actions{padding-top:11px;border-top:1px solid #292e39}
+.gg-result-card .row-actions button{padding:8px 10px;border-radius:6px}
+@media(max-width:560px){.gg-results-grid{grid-template-columns:1fr}.gg-result-card{padding:15px}}
