@@ -263,104 +263,117 @@
     return null;
   };
   async function openGGResultEditor() {
-    const [{data:lines,error:lineError},{data:links,error:linkError},{data:members,error:memberError}]=await Promise.all([
-      db.from("lines_f7").select("id,nome").order("nome"),
+    const [{data:links,error:linkError},{data:members,error:memberError},{data:lines,error:lineError}] = await Promise.all([
       db.from("line_membros_f7").select("line_id,membro_id,funcao"),
-      db.from("membros_f7").select("id,nick,nome").eq("ativo",true).order("nick")
+      db.from("membros_f7").select("id,nick,nome").eq("ativo",true).order("nick"),
+      db.from("lines_f7").select("id,nome").order("nome")
     ]);
-    if(lineError||linkError||memberError){setMessage("dashboardMessage","Não foi possível carregar os dados da GG: "+(lineError?.message||linkError?.message||memberError?.message),true);return;}
+    if(linkError||memberError||lineError){setMessage("dashboardMessage","Não foi possível carregar os dados da GG: "+(linkError?.message||memberError?.message||lineError?.message),true);return;}
     const editor=$("editor");
-    editor.innerHTML='<form id="ggResultForm"><div class="editor-head"><h3>NOVO RESULTADO DA GG</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid"><label class="field"><span>LINE</span><select id="ggLine" required><option value="">Selecione a Line</option>'+(lines||[]).map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("")+'</select></label><label class="field"><span>PESQUISAR NICK DO JOGADOR</span><input id="ggMemberSearch" type="search" placeholder="Digite o nick, mesmo com símbolos..." autocomplete="off" disabled><small class="field-hint">A busca ignora símbolos, espaços e letras personalizadas.</small><select id="ggMember" required disabled><option value="">Selecione primeiro a Line</option></select></label><label class="field"><span>PONTUAÇÃO NA GG</span><input id="ggPoints" type="number" min="0" step="1" required placeholder="Ex.: 132"></label><label class="field"><span>DATA DA GG</span><input id="ggDate" type="date" required value="'+new Date().toISOString().slice(0,10)+'"></label></div><div id="ggMetaPreview" class="gg-meta-preview"><span>FUNÇÃO E META</span><strong>Selecione uma Line e um jogador.</strong></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR RESULTADO</button></div><p id="editorMessage" class="admin-message"></p></form>';
-    editor.hidden=false;
-    editingId=null;
+    const now=new Date();
+    const today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
+    const friday=new Date(today);
+    friday.setDate(today.getDate()-(today.getDay()===6?1:today.getDay()===0?2:today.getDay()+2));
+    const dateValue=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    const saturday=new Date(friday);saturday.setDate(friday.getDate()+1);
+    editor.innerHTML='<form id="ggResultForm"><div class="editor-head"><h3>NOVO RESULTADO DA GG</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid"><label class="field"><span>SEXTA-FEIRA DA GG</span><input id="ggFriday" type="date" required value="'+dateValue(friday)+'"><small class="field-hint">Escolha a sexta. O sábado consecutivo será preenchido automaticamente.</small></label><label class="field"><span>SÁBADO DA GG</span><input id="ggSaturday" type="date" readonly value="'+dateValue(saturday)+'"></label><label class="field"><span>DIA DA PONTUAÇÃO</span><select id="ggDay"><option value="sexta">Sexta-feira</option><option value="sabado">Sábado</option></select></label><label class="field"><span>PESQUISAR NICK DO JOGADOR</span><input id="ggMemberSearch" type="search" placeholder="Digite o nick, mesmo com símbolos..." autocomplete="off"><select id="ggMember" required><option value="">Pesquise e selecione o jogador</option></select><small class="field-hint">A Line e a função serão identificadas automaticamente.</small></label><label class="field"><span>PONTUAÇÃO DO JOGADOR NESTE DIA</span><input id="ggPoints" type="number" min="0" step="1" required placeholder="Ex.: 132"></label></div><div id="ggMetaPreview" class="gg-meta-preview"><span>LINE E META</span><strong>Pesquise e selecione um jogador.</strong></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR PONTUAÇÃO</button></div><p id="editorMessage" class="admin-message"></p></form>';
+    editor.hidden=false;editingId=null;
     $("cancelEdit").addEventListener("click",()=>{editor.hidden=true;});
-    const lineSelect=$("ggLine"),memberSelect=$("ggMember"),memberSearch=$("ggMemberSearch"),preview=$("ggMetaPreview");
-    const getSelected=()=>{
-      const memberId=memberSelect.value;
-      const link=(links||[]).find(x=>String(x.line_id)===String(lineSelect.value)&&String(x.membro_id)===String(memberId));
-      const member=(members||[]).find(x=>String(x.id)===String(memberId));
-      const line=(lines||[]).find(x=>String(x.id)===String(lineSelect.value));
-      const role=link?.funcao||"";
-      return {member,line,role,target:ggTargetForRole(role)};
+    const fridayInput=$("ggFriday"),saturdayInput=$("ggSaturday"),daySelect=$("ggDay"),search=$("ggMemberSearch"),select=$("ggMember"),preview=$("ggMetaPreview");
+    const getFridaySaturday=()=>{
+      const d=new Date(fridayInput.value+"T12:00:00");
+      const sat=new Date(d);sat.setDate(d.getDate()+1);
+      saturdayInput.value=dateValue(sat);
+      return {friday:fridayInput.value,saturday:dateValue(sat)};
     };
+    const updateDates=()=>{
+      if(!fridayInput.value)return;
+      const d=new Date(fridayInput.value+"T12:00:00");
+      if(d.getDay()!==5){$("editorMessage").textContent="A primeira data precisa ser uma sexta-feira.";fridayInput.setCustomValidity("Escolha uma sexta-feira.");return;}
+      fridayInput.setCustomValidity("");$("editorMessage").textContent="";
+      getFridaySaturday();
+    };
+    const playerRows=(members||[]).map(m=>{
+      const link=(links||[]).find(x=>String(x.membro_id)===String(m.id));
+      const line=(lines||[]).find(l=>String(l.id)===String(link?.line_id));
+      return {...m,link,line,role:link?.funcao||"",target:ggTargetForRole(link?.funcao||"")};
+    }).filter(m=>m.link&&m.line);
+    const getSelected=()=>playerRows.find(m=>String(m.id)===String(select.value));
     const updatePreview=()=>{
-      if(!lineSelect.value||!memberSelect.value){preview.innerHTML='<span>FUNÇÃO E META</span><strong>Selecione uma Line e um jogador.</strong>';return;}
-      const selected=getSelected();
-      if(!selected.member||!selected.role){preview.innerHTML='<span>FUNÇÃO NÃO DEFINIDA</span><strong>Edite os jogadores da Line e defina a função.</strong>';return;}
-      if(selected.target===null){preview.innerHTML='<span>FUNÇÃO: '+escapeHtml(selected.role)+'</span><strong>Não existe meta cadastrada para esta função.</strong>';return;}
-      preview.innerHTML='<span>FUNÇÃO NA LINE: '+escapeHtml(selected.role)+'</span><strong>META INDIVIDUAL: '+selected.target+' PONTOS</strong><small>A pontuação será comparada automaticamente com essa meta.</small>';
+      const m=getSelected();
+      if(!m){preview.innerHTML='<span>LINE E META</span><strong>Pesquise e selecione um jogador.</strong>';return;}
+      preview.innerHTML='<span>LINE IDENTIFICADA: '+escapeHtml(m.line.nome)+' · FUNÇÃO: '+escapeHtml(m.role||"Não definida")+'</span><strong>'+(m.target===null?'META INDIVIDUAL NÃO CADASTRADA':'META INDIVIDUAL: '+m.target+' PONTOS')+'</strong><small>A soma da Line considera os lançamentos de sexta e sábado.</small>';
     };
-    const updateMembers=()=>{
-      const lineId=lineSelect.value;
-      const assigned=(links||[]).filter(x=>String(x.line_id)===String(lineId));
-      const roster=assigned.map(link=>{
-        const member=(members||[]).find(m=>String(m.id)===String(link.membro_id));
-        return member?{...member,role:link.funcao||""}:null;
-      }).filter(Boolean);
-      memberSelect.innerHTML='<option value="">Selecione o jogador encontrado</option>'+roster.map(m=>'<option value="'+escapeHtml(m.id)+'" data-search="'+escapeHtml(normalizeSearch((m.nick||"")+" "+(m.nome||"")))+'">'+escapeHtml(m.nick||m.nome||"Jogador")+'</option>').join("");
-      memberSelect.disabled=!roster.length;
-      memberSearch.disabled=!roster.length;
-      memberSearch.value="";
-      if(!roster.length){memberSelect.innerHTML='<option value="">Nenhum jogador cadastrado nesta Line</option>';memberSearch.placeholder="Nenhum jogador nesta Line";}
-      else memberSearch.placeholder="Digite o nick, mesmo com símbolos...";
+    const filterMembers=()=>{
+      const term=normalizeSearch(search.value);
+      const matches=playerRows.filter(m=>normalizeSearch((m.nick||"")+" "+(m.nome||"")).includes(term));
+      select.innerHTML='<option value="">'+(matches.length?'Selecione o jogador encontrado':'Nenhum jogador encontrado')+'</option>'+matches.map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.nick||m.nome||"Jogador")+' · '+escapeHtml(m.line.nome)+'</option>').join("");
       updatePreview();
     };
-    const filterGGMembers=()=>{
-      const term=normalizeSearch(memberSearch.value);
-      let exactMatch="";
-      let exactCount=0;
-      [...memberSelect.options].forEach((option,index)=>{
-        if(index===0){option.hidden=false;return;}
-        const normalized=option.dataset.search||normalizeSearch(option.textContent);
-        const matches=!term||normalized.includes(term);
-        option.hidden=!matches;
-        if(term&&normalized===term){exactMatch=option.value;exactCount++;}
-      });
-      if(memberSelect.selectedOptions[0]?.hidden)memberSelect.value="";
-      if(term&&exactCount===1)memberSelect.value=exactMatch;
-      updatePreview();
-    };
-    lineSelect.addEventListener("change",updateMembers);
-    memberSearch.addEventListener("input",filterGGMembers);
-    memberSelect.addEventListener("change",updatePreview);
+    fridayInput.addEventListener("change",updateDates);
+    search.addEventListener("input",filterMembers);
+    select.addEventListener("change",updatePreview);
     $("ggResultForm").addEventListener("submit",async ev=>{
       ev.preventDefault();
-      const selected=getSelected();
-      const points=Number($("ggPoints").value);
-      if(!selected.member||!selected.line){$("editorMessage").textContent="Selecione a Line e o jogador.";return;}
-      if(!selected.role||selected.target===null){$("editorMessage").textContent="Este jogador não possui uma função com meta cadastrada. Confira a função na Line.";return;}
+      updateDates();
+      if(!fridayInput.checkValidity()){fridayInput.reportValidity();return;}
+      const selected=getSelected(),points=Number($("ggPoints").value);
+      if(!selected){$("editorMessage").textContent="Pesquise e selecione um jogador que esteja em uma Line.";return;}
+      if(selected.target===null){$("editorMessage").textContent="Este jogador não possui função com meta cadastrada. Confira a função dele na Line.";return;}
       if(!Number.isFinite(points)||points<0){$("editorMessage").textContent="Informe uma pontuação válida.";return;}
-      const hit=points>=selected.target;
-      const description="Line: "+selected.line.nome+" | Função: "+selected.role+" | Meta: "+selected.target+" pts | "+(hit?"META BATIDA":"META NÃO BATIDA");
-      const payload={membro_id:String(selected.member.id),nick:selected.member.nick||selected.member.nome||"Jogador",pontos:points,colocacao:null,data_resultado:$("ggDate").value,descricao:description};
+      const dates=getFridaySaturday();
+      const scoreDate=daySelect.value==="sexta"?dates.friday:dates.saturday;
+      const {data:existing,error:existingError}=await db.from("resultados_f7").select("id").eq("membro_id",String(selected.id)).eq("data_resultado",scoreDate).limit(1);
+      if(existingError){$("editorMessage").textContent="Não foi possível verificar lançamentos anteriores: "+existingError.message;return;}
+      if(existing?.length){$("editorMessage").textContent="Este jogador já tem pontuação lançada nesse dia. Exclua o registro anterior antes de lançar novamente.";return;}
+      const description="Line: "+selected.line.nome+" | Função: "+selected.role+" | Meta: "+selected.target+" pts | GG: "+dates.friday+" | Dia: "+scoreDate+" | META INDIVIDUAL "+(points>=selected.target?"BATIDA":"NÃO BATIDA");
+      const payload={membro_id:String(selected.id),nick:selected.nick||selected.nome||"Jogador",pontos:points,colocacao:null,data_resultado:scoreDate,descricao:description};
       const submit=ev.currentTarget.querySelector('button[type="submit"]');
-      submit.disabled=true;$("editorMessage").textContent="Salvando resultado...";
+      submit.disabled=true;$("editorMessage").textContent="Salvando pontuação...";
       const {error}=await db.from("resultados_f7").insert(payload);
       if(error){$("editorMessage").textContent="Não foi possível salvar: "+error.message;submit.disabled=false;return;}
       editor.hidden=true;
-      setMessage("dashboardMessage",hit?"Resultado salvo: META BATIDA!":"Resultado salvo: META NÃO BATIDA.");
+      setMessage("dashboardMessage","Pontuação de "+(daySelect.value==="sexta"?"sexta-feira":"sábado")+" salva para "+selected.nick+".");
       await renderResultsManager();
     });
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   }
   async function renderResultsManager() {
     $("sectionTitle").textContent=sections.resultados.title;
-    $("sectionDescription").textContent=sections.resultados.desc;
-    $("addButton").hidden=false;
-    $("addButton").textContent="+ REGISTRAR GG";
-    $("addButton").setAttribute("aria-label","Registrar resultado da GG");
+    $("sectionDescription").textContent="Acompanhe a pontuação individual e o total das Lines somando sexta e sábado.";
+    $("addButton").hidden=false;$("addButton").textContent="+ REGISTRAR GG";$("addButton").setAttribute("aria-label","Registrar resultado da GG");
     $("tableWrap").innerHTML='<p class="admin-loading">Carregando resultados...</p>';
-    const {data,error}=await db.from("resultados_f7").select("*").order("data_resultado",{ascending:false}).limit(200);
-    if(error){$("tableWrap").innerHTML='<p class="admin-error">Erro ao carregar resultados: '+escapeHtml(error.message)+'</p>';return;}
+    const [{data,error},{data:lines,error:lineError},{data:links,error:linkError}] = await Promise.all([
+      db.from("resultados_f7").select("*").order("data_resultado",{ascending:false}).limit(300),
+      db.from("lines_f7").select("id,nome"),
+      db.from("line_membros_f7").select("line_id,membro_id,funcao")
+    ]);
+    if(error||lineError||linkError){$("tableWrap").innerHTML='<p class="admin-error">Erro ao carregar resultados: '+escapeHtml(error?.message||lineError?.message||linkError?.message)+'</p>';return;}
     if(!data?.length){$("tableWrap").innerHTML='<div class="empty-state"><h3>NENHUMA GG REGISTRADA</h3><p>Use REGISTRAR GG para lançar a pontuação de um jogador.</p></div>';return;}
-    const rows=data.map(r=>{
+    const targetForLine=lineId=>{
+      const roster=(links||[]).filter(x=>String(x.line_id)===String(lineId));
+      return roster.reduce((sum,x)=>sum+(ggTargetForRole(x.funcao)||0),0);
+    };
+    const grouped=new Map();
+    data.forEach(r=>{
       const desc=String(r.descricao||"");
-      const hit=desc.includes("META BATIDA")&&!desc.includes("META NÃO BATIDA");
-      const known=desc.includes("Meta:");
-      const status=known?(hit?"META BATIDA":"META NÃO BATIDA"):"REGISTRO ANTIGO";
-      return '<article class="gg-result-card"><div class="gg-result-top"><span>'+escapeHtml(r.data_resultado||"Data não informada")+'</span><span class="gg-result-status '+(hit?"hit":known?"miss":"old")+'">'+status+'</span></div><h3>'+escapeHtml(r.nick||"Jogador")+'</h3><strong class="gg-result-points">'+escapeHtml(r.pontos??"—")+' <small>PTS</small></strong><p>'+escapeHtml(desc||"Sem detalhes cadastrados.")+'</p><div class="row-actions"><button class="danger" data-delete="'+escapeHtml(r.id)+'">EXCLUIR RESULTADO</button></div></article>';
+      const anchor=(desc.match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||r.data_resultado||"Sem data";
+      const lineName=(desc.match(/Line:\s*([^|]+)/)||[])[1]?.trim()||"Line não identificada";
+      const key=anchor+"|"+lineName;
+      if(!grouped.has(key))grouped.set(key,{anchor,lineName,rows:[],total:0});
+      const group=grouped.get(key);group.rows.push(r);group.total+=Number(r.pontos)||0;
+    });
+    const cards=[...grouped.values()].sort((a,b)=>b.anchor.localeCompare(a.anchor)).map(group=>{
+      const line=(lines||[]).find(l=>l.nome===group.lineName);
+      const target=line?targetForLine(line.id):0;
+      const hit=target>0&&group.total>=target;
+      const rows=group.rows.sort((a,b)=>String(a.data_resultado).localeCompare(String(b.data_resultado))).map(r=>{
+        const day=String(r.descricao||"").includes("Dia: "+r.data_resultado)?"":"";
+        return '<div class="gg-result-card"><div class="gg-result-top"><span>'+escapeHtml(r.data_resultado||"Data não informada")+'</span><span class="gg-result-status old">'+(r.data_resultado===group.anchor?"SEXTA":"SÁBADO")+'</span></div><h3>'+escapeHtml(r.nick||"Jogador")+'</h3><strong class="gg-result-points">'+escapeHtml(r.pontos??"—")+' <small>PTS</small></strong><p>'+escapeHtml(r.descricao||"Sem detalhes cadastrados.")+'</p><div class="row-actions"><button class="danger" data-delete="'+escapeHtml(r.id)+'">EXCLUIR RESULTADO</button></div></div>';
+      }).join("");
+      return '<section class="gg-line-summary"><div class="admin-line-card-head"><div><span class="admin-line-kicker">GG · SEXTA + SÁBADO</span><h3>'+escapeHtml(group.lineName)+'</h3><small>'+escapeHtml(group.anchor)+' até '+escapeHtml((()=>{const d=new Date(group.anchor+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})())+'</small></div></div><div class="gg-meta-preview"><span>TOTAL DA LINE · META '+(target||"N/D")+' PTS</span><strong>'+group.total+' / '+(target||"—")+' PONTOS · '+(hit?"META BATIDA":"META NÃO BATIDA")+'</strong></div><div class="gg-results-grid">'+rows+'</div></section>';
     }).join("");
-    $("tableWrap").innerHTML='<div class="gg-results-grid">'+rows+'</div>';
+    $("tableWrap").innerHTML=cards;
     $("tableWrap").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeRow(b.dataset.delete)));
   }
   async function loadRows() {
