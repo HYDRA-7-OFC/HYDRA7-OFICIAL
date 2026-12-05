@@ -315,26 +315,36 @@
     select.addEventListener("change",updatePreview);
     $("ggResultForm").addEventListener("submit",async ev=>{
       ev.preventDefault();
-      updateDates();
-      if(!fridayInput.checkValidity()){fridayInput.reportValidity();return;}
-      const selected=getSelected(),points=Number($("ggPoints").value);
-      if(!selected){$("editorMessage").textContent="Pesquise e selecione um jogador que esteja em uma Line.";return;}
-      if(selected.target===null){$("editorMessage").textContent="Este jogador não possui função com meta cadastrada. Confira a função dele na Line.";return;}
-      if(!Number.isFinite(points)||points<0){$("editorMessage").textContent="Informe uma pontuação válida.";return;}
-      const dates=getFridaySaturday();
-      const scoreDate=daySelect.value==="sexta"?dates.friday:dates.saturday;
-      const {data:existing,error:existingError}=await db.from("resultados_f7").select("id").eq("membro_id",String(selected.id)).eq("data_resultado",scoreDate).limit(1);
-      if(existingError){$("editorMessage").textContent="Não foi possível verificar lançamentos anteriores: "+existingError.message;return;}
-      if(existing?.length){$("editorMessage").textContent="Este jogador já tem pontuação lançada nesse dia. Exclua o registro anterior antes de lançar novamente.";return;}
-      const description="Line: "+selected.line.nome+" | Função: "+selected.role+" | Meta: "+selected.target+" pts | GG: "+dates.friday+" | Dia: "+scoreDate+" | META INDIVIDUAL "+(points>=selected.target?"BATIDA":"NÃO BATIDA");
-      const payload={membro_id:String(selected.id),nick:selected.nick||selected.nome||"Jogador",pontos:points,colocacao:null,data_resultado:scoreDate,descricao:description};
-      const submit=ev.currentTarget.querySelector('button[type="submit"]');
-      submit.disabled=true;$("editorMessage").textContent="Salvando pontuação...";
-      const {error}=await db.from("resultados_f7").insert(payload);
-      if(error){$("editorMessage").textContent="Não foi possível salvar: "+error.message;submit.disabled=false;return;}
-      editor.hidden=true;
-      setMessage("dashboardMessage","Pontuação de "+(daySelect.value==="sexta"?"sexta-feira":"sábado")+" salva para "+selected.nick+".");
-      await renderResultsManager();
+      const form=ev.currentTarget;
+      const submit=form.querySelector('button[type="submit"]');
+      const message=$("editorMessage");
+      try {
+        updateDates();
+        if(!fridayInput.checkValidity()){fridayInput.reportValidity();return;}
+        const selected=getSelected(),points=Number($("ggPoints").value);
+        if(!selected){message.textContent="Pesquise e selecione um jogador que esteja em uma Line.";return;}
+        if(selected.target===null){message.textContent="Este jogador não possui função com meta cadastrada. Confira a função dele na Line.";return;}
+        if(!Number.isFinite(points)||points<0||$("ggPoints").value===""){message.textContent="Informe uma pontuação válida.";return;}
+        const dates=getFridaySaturday();
+        const scoreDate=daySelect.value==="sexta"?dates.friday:dates.saturday;
+        submit.disabled=true;
+        message.textContent="Verificando e salvando pontuação...";
+        const {data:existing,error:existingError}=await db.from("resultados_f7").select("id").eq("membro_id",String(selected.id)).eq("data_resultado",scoreDate).limit(1);
+        if(existingError)throw new Error("Não foi possível verificar lançamentos anteriores: "+existingError.message);
+        if(existing?.length){message.textContent="Este jogador já tem pontuação lançada nesse dia. Exclua o registro anterior antes de lançar novamente.";submit.disabled=false;return;}
+        const description="Line: "+selected.line.nome+" | Função: "+selected.role+" | Meta: "+selected.target+" pts | GG: "+dates.friday+" | Dia: "+scoreDate+" | META INDIVIDUAL "+(points>=selected.target?"BATIDA":"NÃO BATIDA");
+        const payload={membro_id:String(selected.id),nick:selected.nick||selected.nome||"Jogador",pontos:points,colocacao:null,data_resultado:scoreDate,descricao:description};
+        const {error}=await db.from("resultados_f7").insert(payload);
+        if(error)throw new Error("Não foi possível salvar: "+error.message);
+        message.textContent="Pontuação salva. Atualizando os resultados...";
+        setMessage("dashboardMessage","Pontuação de "+(daySelect.value==="sexta"?"sexta-feira":"sábado")+" salva para "+(selected.nick||selected.nome)+".");
+        await renderResultsManager();
+        editor.hidden=true;
+      } catch(err) {
+        message.textContent="Erro ao salvar: "+(err?.message||String(err));
+        setMessage("dashboardMessage",message.textContent,true);
+        submit.disabled=false;
+      }
     });
     editor.scrollIntoView({behavior:"smooth",block:"start"});
   }
