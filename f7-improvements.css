@@ -293,3 +293,23 @@
 .gg-result-card .row-actions{padding-top:11px;border-top:1px solid #292e39}
 .gg-result-card .row-actions button{padding:8px 10px;border-radius:6px}
 @media(max-width:560px){.gg-results-grid{grid-template-columns:1fr}.gg-result-card{padding:15px}}
+
+
+/* Resultados individuais da GG no site público */
+.public-gg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:18px;align-items:stretch}
+.public-gg-card{position:relative;overflow:hidden;padding:22px;background:linear-gradient(145deg,#151515,#0d0d0d);border:1px solid rgba(255,255,255,.1);border-top:2px solid var(--red);border-radius:10px;box-shadow:0 12px 28px rgba(0,0,0,.2)}
+.public-gg-head{display:flex;justify-content:space-between;gap:8px;align-items:center;color:#888;font-size:9px;font-weight:800;letter-spacing:1px}
+.public-gg-cycle{color:var(--red2)}
+.public-gg-card h3{font-size:27px;line-height:1.1;margin:17px 0 14px;overflow-wrap:anywhere}
+.public-gg-info{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:13px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.public-gg-info span{min-width:0}
+.public-gg-info small,.public-gg-scores small{display:block;color:#888;font-size:8px;font-weight:800;letter-spacing:1px;margin-bottom:5px}
+.public-gg-info strong{display:block;color:#ddd;font-size:11px;overflow-wrap:anywhere}
+.public-gg-scores{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:15px}
+.public-gg-scores>div{padding:12px;background:#090909;border:1px solid rgba(255,255,255,.07);border-radius:7px}
+.public-gg-scores strong{font-family:'Barlow Condensed',Impact,sans-serif;font-size:26px;color:#fff}
+.public-gg-scores i{font-family:Inter,Arial,sans-serif;font-size:9px;font-style:normal;color:#999}
+.public-gg-total{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.public-gg-total span{color:#999;font-size:9px;font-weight:800;letter-spacing:1px}
+.public-gg-total strong{color:var(--red2);font-size:12px}
+@media(max-width:520px){.public-gg-grid{grid-template-columns:1fr}.public-gg-card{padding:19px}}
