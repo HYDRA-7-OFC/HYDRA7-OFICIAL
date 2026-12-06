@@ -392,8 +392,8 @@
       const grouped=new Map();
       allResults.forEach(r=>{
         const desc=String(r.descricao||"");
-        const anchor=(desc.match(/GG:\\s*(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||r.data_resultado||"Sem data";
-        const lineName=(desc.match(/Line:\\s*([^|]+)/)||[])[1]?.trim()||"Line não identificada";
+        const anchor=(desc.match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||r.data_resultado||"Sem data";
+        const lineName=(desc.match(/Line:\s*([^|]+)/)||[])[1]?.trim()||"Line não identificada";
         const key=anchor+"|"+lineName;
         if(!grouped.has(key))grouped.set(key,{anchor,lineName,rows:[],total:0});
         const group=grouped.get(key);group.rows.push(r);group.total+=Number(r.pontos)||0;
