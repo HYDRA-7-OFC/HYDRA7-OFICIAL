@@ -374,3 +374,7 @@
 .gg-summary-player-status.pending{color:#f2ca75;border-color:#705b2b;background:#282112}
 @media(max-width:760px){.gg-summary-controls{grid-template-columns:1fr 1fr}.gg-summary-controls button{grid-column:1/-1}.gg-summary-player{grid-template-columns:minmax(0,1fr) repeat(3,minmax(44px,.5fr));gap:7px}.gg-summary-player-status{grid-column:1/-1;justify-self:start}}
 @media(max-width:480px){.gg-summary-overview{grid-template-columns:repeat(2,minmax(0,1fr))}.gg-summary-player{grid-template-columns:minmax(0,1fr) repeat(3,minmax(38px,.45fr));padding:9px}.gg-summary-player-score strong{font-size:12px}.gg-summary-player-name strong{font-size:11px}}
+
+
+/* Aviso de membro já vinculado a outra Line */
+.line-already-assigned{display:inline-block;margin-top:5px;padding:4px 7px;border:1px solid #765b2d;border-radius:4px;background:#2b2111;color:#f2ca75;font-size:9px;font-style:normal;font-weight:800;letter-spacing:.2px}
