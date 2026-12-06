@@ -332,3 +332,11 @@
 .gg-net-preview{color:#aeb4c1;font-size:10px;line-height:1.4}
 .gg-net-preview.invalid{color:#ff929b}
 @media(max-width:650px){.gg-batch-controls{grid-template-columns:1fr}.gg-batch-heading,.gg-batch-row{grid-template-columns:minmax(0,1fr) minmax(105px,42%);gap:9px}.gg-batch-row{padding:10px}.gg-batch-heading{font-size:8px}.gg-batch-input input{padding:10px 8px}}
+
+
+/* Busca no cadastro geral de pontuacao da GG */
+.gg-batch-controls-all{grid-template-columns:repeat(2,minmax(0,1fr))}
+.gg-search-label{display:flex;flex-direction:column;gap:7px;margin:12px 0 16px;color:#aeb4c1;font-size:9px;font-weight:900;letter-spacing:1px}
+.gg-search-label input{width:100%;padding:12px 13px;background:#080a0f;border:1px solid #343946;border-radius:7px;color:#fff;font:13px Inter,Arial,sans-serif}
+.gg-batch-row[hidden]{display:none}
+@media(max-width:650px){.gg-batch-controls-all{grid-template-columns:1fr}}
