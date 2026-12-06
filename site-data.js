@@ -88,7 +88,7 @@
       empty("publicResults","RESULTADOS INDISPONÍVEIS","Não foi possível carregar as pontuações individuais.");
     } else {
       const rows=results||[];
-      const anchors=rows.map(r=>(String(r.descricao||"").match(/GG:\\s*(\\d{4}-\\d{2}-\\d{2})/)||[])[1]).filter(Boolean).sort();
+      const anchors=rows.map(r=>(String(r.descricao||"").match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]).filter(Boolean).sort();
       const anchor=anchors.length?anchors[anchors.length-1]:null;
       if(!members?.length){
         empty("publicResults","ELENCO INDISPONÍVEL","Não foi possível localizar os membros ativos.");
@@ -96,7 +96,7 @@
         empty("publicResults","PRÓXIMA GG","As pontuações individuais aparecerão aqui após o primeiro registro.");
       } else {
         const saturdayDate=(()=>{const d=new Date(anchor+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
-        const cycleRows=rows.filter(r=>((String(r.descricao||"").match(/GG:\\s*(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||r.data_resultado)===anchor);
+        const cycleRows=rows.filter(r=>((String(r.descricao||"").match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||r.data_resultado)===anchor);
         const scoreFor=(member,day)=>{
           const found=cycleRows.find(r=>(String(r.membro_id)===String(member.id)||(!r.membro_id&&normalizeSearch(r.nick)===normalizeSearch(member.nick||member.nome)))&&r.data_resultado===day);
           return found?Number(found.pontos)||0:null;
