@@ -112,11 +112,12 @@
     search.addEventListener("input",render);role.addEventListener("change",render);status.addEventListener("change",render);render();
   }
   async function openLinePlayers(line) {
-    const [{data:members,error:memberError},{data:links,error:linkError}]=await Promise.all([
+    const [{data:members,error:memberError},{data:links,error:linkError},{data:allLines,error:linesError}]=await Promise.all([
       db.from("membros_f7").select("id,nick,nome,id_jogo,funcao").eq("ativo",true).order("nick"),
-      db.from("line_membros_f7").select("membro_id,funcao").eq("line_id",line.id)
+      db.from("line_membros_f7").select("line_id,membro_id,funcao"),
+      db.from("lines_f7").select("id,nome")
     ]);
-    if(memberError||linkError){setMessage("dashboardMessage","Não foi possível abrir os jogadores: "+(memberError?.message||linkError?.message),true);return;}
+    if(memberError||linkError||linesError){setMessage("dashboardMessage","Não foi possível abrir os jogadores: "+(memberError?.message||linkError?.message||linesError?.message),true);return;}
     const roleOptions=["Rush","Cura","Gás","Suporte"];
     const normalizeRole=value=>{
       const v=normalizeSearch(value);
@@ -126,8 +127,11 @@
       if(v==="suporte") return "Suporte";
       return "";
     };
-    const selected=new Set((links||[]).map(x=>String(x.membro_id)));
-    const savedRoles=new Map((links||[]).map(x=>[String(x.membro_id),normalizeRole(x.funcao)]));
+    const currentLinks=(links||[]).filter(x=>String(x.line_id)===String(line.id));
+    const selected=new Set(currentLinks.map(x=>String(x.membro_id)));
+    const savedRoles=new Map(currentLinks.map(x=>[String(x.membro_id),normalizeRole(x.funcao)]));
+    const lineNameById=new Map((allLines||[]).map(x=>[String(x.id),x.nome]));
+    const otherLineByMember=new Map((links||[]).filter(x=>String(x.line_id)!==String(line.id)).map(x=>[String(x.membro_id),lineNameById.get(String(x.line_id))||"outra Line"]));
     const overlay=document.createElement("div");
     overlay.className="line-modal-backdrop";
     overlay.id="linePlayersModal";
@@ -135,7 +139,7 @@
       const id=String(m.id);
       const checked=selected.has(id);
       const role=savedRoles.get(id)||normalizeRole(m.funcao);
-      return '<div class="line-modal-member"><label class="line-modal-member-pick"><input type="checkbox" name="line_member" value="'+escapeHtml(id)+'" '+(checked?'checked':'')+'><span class="line-modal-member-text"><strong>'+escapeHtml(m.nick||m.nome||"Jogador")+'</strong><small>'+escapeHtml([m.nome&&m.nick&&m.nome!==m.nick?m.nome:"",m.id_jogo?"ID "+m.id_jogo:""].filter(Boolean).join(" · ")||"Membro ativo")+'</small></span><span class="line-modal-check">✓</span></label><label class="line-member-role-wrap"><span>FUNÇÃO NA LINE</span><select class="line-member-role" data-member-role="'+escapeHtml(id)+'" '+(checked?'':'disabled')+'><option value="">Selecione</option>'+roleOptions.map(o=>'<option value="'+o+'" '+(role===o?'selected':'')+'>'+o+'</option>').join("")+'</select></label></div>';
+      return '<div class="line-modal-member"><label class="line-modal-member-pick"><input type="checkbox" name="line_member" value="'+escapeHtml(id)+'" '+(checked?'checked':'')+'><span class="line-modal-member-text"><strong>'+escapeHtml(m.nick||m.nome||"Jogador")+'</strong><small>'+escapeHtml([m.nome&&m.nick&&m.nome!==m.nick?m.nome:"",m.id_jogo?"ID "+m.id_jogo:""].filter(Boolean).join(" · ")||"Membro ativo")+'</small>'+(otherLineByMember.has(id)?'<em class="line-already-assigned">Já está na '+escapeHtml(otherLineByMember.get(id))+'</em>':'')+'</span><span class="line-modal-check">✓</span></label><label class="line-member-role-wrap"><span>FUNÇÃO NA LINE</span><select class="line-member-role" data-member-role="'+escapeHtml(id)+'" '+(checked?'':'disabled')+'><option value="">Selecione</option>'+roleOptions.map(o=>'<option value="'+o+'" '+(role===o?'selected':'')+'>'+o+'</option>').join("")+'</select></label></div>';
     }).join("")+'</div></div><div class="line-modal-footer"><span class="line-modal-hint">Cada jogador precisa ter uma função definida nesta Line.</span><div><button type="button" class="button button-outline" id="cancelLinePlayers">CANCELAR</button><button type="button" class="button button-red" id="saveLinePlayers">SALVAR JOGADORES</button></div></div><p id="lineModalMessage" class="admin-message"></p></section>';
     document.body.appendChild(overlay);
     const close=()=>overlay.remove();
@@ -171,6 +175,12 @@
       if(captainId&&!ids.includes(captainId)){$("lineModalMessage").textContent="O capitão também precisa estar selecionado como jogador da Line.";return;}
       const rows=chosen.map(el=>({line_id:line.id,membro_id:el.value,funcao:overlay.querySelector('[data-member-role="'+el.value+'"]').value}));
       if(rows.some(row=>!row.funcao)){$("lineModalMessage").textContent="Selecione Rush, Cura, Gás ou Suporte para cada jogador marcado.";return;}
+      const transfers=chosen.map(el=>({id:el.value,member:(members||[]).find(m=>String(m.id)===el.value),from:otherLineByMember.get(el.value)})).filter(x=>x.from);
+      if(transfers.length){
+        const details=transfers.map(x=>(x.member?.nick||x.member?.nome||"Jogador")+" (atualmente na "+x.from+")").join("\n");
+        const accepted=confirm("ATENÇÃO: "+(transfers.length===1?"Este membro já está em outra Line:":"Estes membros já estão em outras Lines:")+"\n\n"+details+"\n\nDeseja transferir "+(transfers.length===1?"este jogador":"esses jogadores")+" para "+line.nome+"? Eles serão removidos da Line anterior.");
+        if(!accepted){$("saveLinePlayers").disabled=false;return;}
+      }
       $("saveLinePlayers").disabled=true;
       $("lineModalMessage").textContent="Salvando jogadores e funções...";
       const {error:clearCurrentError}=await db.from("line_membros_f7").delete().eq("line_id",line.id);
