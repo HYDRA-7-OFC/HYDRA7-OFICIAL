@@ -75,10 +75,45 @@
     $("publicLines").innerHTML=html;
   }
   async function loadResults(){
-    const {data,error}=await db.from("resultados_f7").select("nick,pontos,colocacao,data_resultado,descricao").order("data_resultado",{ascending:false}).limit(100);
-    if(error){empty("publicResults","RESULTADOS INDISPONÍVEIS","Não foi possível carregar os resultados.");}
-    else if(!data?.length){empty("publicResults","PRÓXIMOS DESAFIOS","Os resultados das guerras e competições aparecerão nesta área.");}
-    else $("publicResults").innerHTML=data.map(r=>card(r.nick||"Resultado HYDRA 7",[(r.colocacao? r.colocacao+"º lugar":""),(r.pontos!==null?r.pontos+" pontos":""),r.data_resultado].filter(Boolean).join(" • "),r.descricao||"")).join("");
+    const resultsEl=$("publicResults");
+    resultsEl.classList.remove("public-grid");
+    resultsEl.classList.add("public-gg-grid");
+    const [{data:members,error:memberError},{data:results,error:resultError},{data:links,error:linkError},{data:lines,error:lineError}]=await Promise.all([
+      db.from("membros_f7").select("id,nome,nick,id_jogo,funcao,ativo").eq("ativo",true).limit(200),
+      db.from("resultados_f7").select("id,membro_id,nick,pontos,data_resultado,descricao").order("data_resultado",{ascending:false}).limit(500),
+      db.from("line_membros_f7").select("membro_id,line_id,funcao"),
+      db.from("lines_f7").select("id,nome")
+    ]);
+    if(memberError||resultError||linkError||lineError){
+      empty("publicResults","RESULTADOS INDISPONÍVEIS","Não foi possível carregar as pontuações individuais.");
+    } else {
+      const rows=results||[];
+      const anchors=rows.map(r=>(String(r.descricao||"").match(/GG:\\s*(\\d{4}-\\d{2}-\\d{2})/)||[])[1]).filter(Boolean).sort();
+      const anchor=anchors.length?anchors[anchors.length-1]:null;
+      if(!members?.length){
+        empty("publicResults","ELENCO INDISPONÍVEL","Não foi possível localizar os membros ativos.");
+      } else if(!anchor){
+        empty("publicResults","PRÓXIMA GG","As pontuações individuais aparecerão aqui após o primeiro registro.");
+      } else {
+        const saturdayDate=(()=>{const d=new Date(anchor+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+        const cycleRows=rows.filter(r=>((String(r.descricao||"").match(/GG:\\s*(\\d{4}-\\d{2}-\\d{2})/)||[])[1]||r.data_resultado)===anchor);
+        const scoreFor=(member,day)=>{
+          const found=cycleRows.find(r=>(String(r.membro_id)===String(member.id)||(!r.membro_id&&normalizeSearch(r.nick)===normalizeSearch(member.nick||member.nome)))&&r.data_resultado===day);
+          return found?Number(found.pontos)||0:null;
+        };
+        resultsEl.innerHTML=members.map((m,i)=>{
+          const link=(links||[]).find(x=>String(x.membro_id)===String(m.id));
+          const line=(lines||[]).find(x=>String(x.id)===String(link?.line_id));
+          const friday=scoreFor(m,anchor);
+          const saturdayTotal=scoreFor(m,saturdayDate);
+          const saturday= saturdayTotal===null?null:Math.max(0,saturdayTotal-(friday||0));
+          const total=saturdayTotal===null?(friday??0):saturdayTotal;
+          const nick=m.nick||m.nome||"Jogador HYDRA 7";
+          const role=link?.funcao||m.funcao||"Não definida";
+          return '<article class="public-gg-card"><div class="public-gg-head"><span>HYDRA 7 / '+String(i+1).padStart(2,"0")+'</span><span class="public-gg-cycle">GG '+esc(anchor.split("-").reverse().join("/"))+'</span></div><h3>'+esc(nick)+'</h3><div class="public-gg-info"><span><small>ID FREE FIRE</small><strong>'+esc(m.id_jogo||"Não informado")+'</strong></span><span><small>FUNÇÃO</small><strong>'+esc(role)+'</strong></span>'+(line?'<span><small>LINE</small><strong>'+esc(line.nome)+'</strong></span>':'')+'</div><div class="public-gg-scores"><div><small>SEXTA-FEIRA</small><strong>'+(friday===null?"—":friday)+' <i>PTS</i></strong></div><div><small>SÁBADO</small><strong>'+(saturday===null?"Pendente":saturday+' <i>PTS</i>')+'</strong></div></div><div class="public-gg-total"><span>TOTAL DA GG</span><strong>'+total+' PTS</strong></div></article>';
+        }).join("");
+      }
+    }
     const {data:champ,error:champError}=await db.from("campeonatos_f7").select("nome,colocacao,descricao,data_inicio,data_fim").order("data_inicio",{ascending:false}).limit(20);
     if(champError){empty("publicChampionships","CAMPEONATOS","Não foi possível carregar os campeonatos.");return;}
     if(!champ?.length){empty("publicChampionships","CAMPEONATOS","As campanhas da HYDRA 7 aparecerão aqui.");return;}
