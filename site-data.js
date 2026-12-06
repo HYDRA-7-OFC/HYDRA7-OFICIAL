@@ -120,10 +120,17 @@
     $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "))).join("");
   }
   async function loadNews(){
-    const {data,error}=await db.from("noticias_f7").select("titulo,conteudo,imagem_url,criado_em").eq("publicado",true).order("criado_em",{ascending:false}).limit(30);
-    if(error){empty("publicNews","NOTÍCIAS INDISPONÍVEIS","Não foi possível carregar os avisos.");return;}
-    if(!data?.length){empty("publicNews","NENHUM AVISO PUBLICADO","As novidades oficiais da organização serão divulgadas aqui.");return;}
-    $("publicNews").innerHTML=data.map(n=>card(n.titulo,n.criado_em?new Date(n.criado_em).toLocaleDateString("pt-BR"):"",n.conteudo,n.imagem_url?'<img class="public-news-image" src="'+esc(n.imagem_url)+'" alt="">':"")).join("");
+    const {data,error}=await db.from("noticias_f7").select("id,titulo,imagem_url,criado_em").eq("publicado",true).order("criado_em",{ascending:false}).limit(30);
+    if(error){empty("publicNews","NOTÍCIAS INDISPONÍVEIS","Não foi possível carregar as notícias.");return;}
+    if(!data?.length){empty("publicNews","NENHUMA NOTÍCIA PUBLICADA","As novidades oficiais da HYDRA 7 serão apresentadas aqui.");return;}
+    $("publicNews").innerHTML=data.map(n=>{
+      const href="noticia.html?id="+encodeURIComponent(n.id);
+      const poster=n.imagem_url
+        ? '<img class="news-poster-image" src="'+esc(n.imagem_url)+'" alt="Pôster: '+esc(n.titulo)+'" loading="lazy">'
+        : '<div class="news-poster-placeholder"><span>HYDRA <b>7</b></span><strong>'+esc(n.titulo)+'</strong><small>NOTÍCIA OFICIAL</small></div>';
+      return '<a class="news-poster-link" href="'+href+'" aria-label="Abrir notícia: '+esc(n.titulo)+'">'+poster+'</a>';
+    }).join("");
+    $("publicNews").classList.add("news-poster-grid");
   }
   Promise.all([loadMembers(),loadLines(),loadResults(),loadNews()]);
 })();
