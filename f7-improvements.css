@@ -313,3 +313,22 @@
 .public-gg-total span{color:#999;font-size:9px;font-weight:800;letter-spacing:1px}
 .public-gg-total strong{color:var(--red2);font-size:12px}
 @media(max-width:520px){.public-gg-grid{grid-template-columns:1fr}.public-gg-card{padding:19px}}
+
+
+/* Cadastro coletivo e simplificado de pontuação da GG */
+.gg-form-subtitle{display:block;margin-top:5px;color:#aeb4c1;font-size:11px;font-weight:500}
+.gg-batch-controls{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.gg-day-help{margin:12px 0 18px;padding:14px 16px;background:#211116;border:1px solid #642532;border-left:3px solid #f0182d;border-radius:8px;color:#e5d9dc;font-size:12px;line-height:1.6}
+.gg-day-help strong{color:#ff929b}
+.gg-batch-members{display:flex;flex-direction:column;gap:8px}
+.gg-batch-heading{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:14px;padding:0 13px;color:#9298a5;font-size:9px;font-weight:900;letter-spacing:1px}
+.gg-batch-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(150px,220px);gap:14px;align-items:center;padding:13px;background:linear-gradient(120deg,#171a22,#0d0f14);border:1px solid #303542;border-radius:8px}
+.gg-batch-player{display:flex;flex-direction:column;gap:5px;min-width:0}
+.gg-batch-player strong{color:#fff;font-size:13px;overflow-wrap:anywhere}
+.gg-batch-player small{color:#aeb4c1;font-size:10px}
+.gg-batch-player .gg-friday-reference{color:#ff929b}
+.gg-batch-input{display:flex;flex-direction:column;gap:5px}
+.gg-batch-input input{width:100%;min-width:0;padding:11px 12px;background:#080a0f;border:1px solid #343946;border-radius:6px;color:#fff;font:600 14px Inter,Arial,sans-serif}
+.gg-net-preview{color:#aeb4c1;font-size:10px;line-height:1.4}
+.gg-net-preview.invalid{color:#ff929b}
+@media(max-width:650px){.gg-batch-controls{grid-template-columns:1fr}.gg-batch-heading,.gg-batch-row{grid-template-columns:minmax(0,1fr) minmax(105px,42%);gap:9px}.gg-batch-row{padding:10px}.gg-batch-heading{font-size:8px}.gg-batch-input input{padding:10px 8px}}
