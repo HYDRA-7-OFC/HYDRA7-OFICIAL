@@ -410,3 +410,8 @@
 .news-article-state h1{font-family:'Barlow Condensed',sans-serif;font-size:30px}
 .news-article-state p{color:#aeb4c1;font-size:13px;line-height:1.7}
 @media(max-width:600px){#publicNews.news-poster-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:11px}.news-article-page{padding:25px 13px 60px}.news-article-body{font-size:14px}.news-article-cover{max-height:520px}}
+
+
+/* Botões compactos das redes sociais no início */
+.hero-socials .social-icon-button{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:8px}
+.hero-socials .social-icon-button svg{display:block;width:21px;height:21px}
