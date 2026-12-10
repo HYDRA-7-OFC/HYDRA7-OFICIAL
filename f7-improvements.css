@@ -415,3 +415,20 @@
 /* Botões compactos das redes sociais no início */
 .hero-socials .social-icon-button{width:44px;height:44px;min-width:44px;min-height:44px;flex:0 0 44px;padding:0;border-radius:8px}
 .hero-socials .social-icon-button svg{display:block;width:21px;height:21px}
+
+
+/* Ajuste do banner principal em telas pequenas: logo sem cobrir os botões */
+@media(max-width:600px){
+  .hero{align-items:flex-start}
+  .hero-content{width:100%;max-width:100%}
+  .hero-logo{
+    top:105px;
+    right:3%;
+    transform:none;
+    width:min(42vw,210px);
+    max-height:180px;
+    opacity:.38;
+  }
+  .hero-actions{position:relative;z-index:3}
+  .hero-socials{position:relative;z-index:3}
+}
