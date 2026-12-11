@@ -19,7 +19,7 @@
     <button class="menu-toggle" aria-label="Abrir menu" aria-expanded="false">☰</button>
     <nav class="nav">
       <a href="#inicio">Início</a><a href="#sobre">Sobre</a><a href="#membros">Membros</a>
-      <a href="#linhas">Lines</a><a href="#resultados">Resultados</a><a href="#noticias">Notícias</a>
+      <a href="#linhas">Lines</a><a href="#lideranca">Liderança</a><a href="#resultados">Resultados</a><a href="#noticias">Notícias</a>
       <a class="nav-cta" href="recrutamento.html">Recrutamento</a>
     </nav>
   </header>
@@ -42,6 +42,26 @@
       <div class="section-heading"><p class="eyebrow">QUEM SOMOS</p><h2>RENASCER. <span>EVOLUIR.</span> DOMINAR.</h2></div>
       <p class="section-intro">A HYDRA 7 é uma organização de Free Fire construída para reunir jogadores comprometidos com respeito, evolução e trabalho em equipe. Cada conquista começa com uma equipe unida.</p>
       <div class="value-grid"><article class="value-card"><span>01</span><h3>UNIÃO</h3><p>Jogar em equipe e fortalecer cada integrante.</p></article><article class="value-card"><span>02</span><h3>RESPEITO</h3><p>Disciplina e respeito dentro e fora das partidas.</p></article><article class="value-card"><span>03</span><h3>EVOLUÇÃO</h3><p>Treinar, aprender e buscar resultados melhores.</p></article></div>
+    </section>
+
+    <section class="section" id="lideranca">
+      <div class="section-heading">
+        <p class="eyebrow">QUEM ESTÁ À FRENTE</p>
+        <h2>NOSSA <span>LIDERANÇA</span></h2>
+        <p class="section-intro">Toda grande organização começa com alguém que acredita no seu propósito. Conheça quem lidera a HYDRA 7.</p>
+      </div>
+      <div class="leadership-grid">
+        <article class="leadership-card">
+          <div class="leadership-crown" aria-hidden="true">♛</div>
+          <div class="leadership-avatar" aria-hidden="true">H⁷</div>
+          <p class="leadership-label">FUNDADORA • LIDERANÇA MÁXIMA</p>
+          <h3>H⁷ MAI</h3>
+          <p class="leadership-name">Maiza</p>
+          <span class="leadership-role">DONA DA HYDRA 7</span>
+          <div class="leadership-divider"></div>
+          <p class="leadership-quote">À frente da organização, guiando a equipe com união, respeito e determinação.</p>
+        </article>
+      </div>
     </section>
 
     <section class="section section-dark" id="membros">
@@ -79,6 +99,20 @@
 
     <section class="join-banner"><p class="eyebrow">SUA PRÓXIMA HISTÓRIA COMEÇA AQUI</p><h2>FAÇA PARTE DA <span>HYDRA 7</span></h2><a class="button button-red" href="recrutamento.html">ACESSAR RECRUTAMENTO</a></section>
   </main>
+  <style>
+/* Seção pública de liderança HYDRA 7 */
+.leadership-grid{max-width:1050px;margin:35px auto 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,340px));justify-content:center;gap:18px}
+.leadership-card{position:relative;overflow:hidden;padding:30px 25px;text-align:center;background:radial-gradient(circle at 50% 0,rgba(240,24,45,.2),transparent 42%),linear-gradient(145deg,#171a22,#0d0f14);border:1px solid #343946;border-top:3px solid #f0182d;border-radius:12px;box-shadow:0 16px 38px rgba(0,0,0,.28)}
+.leadership-crown{position:absolute;top:16px;right:18px;color:#ff929b;font-size:23px;opacity:.85}
+.leadership-avatar{width:104px;height:104px;margin:5px auto 20px;display:grid;place-items:center;border:2px solid #f0182d;border-radius:50%;background:linear-gradient(145deg,#351019,#111319);box-shadow:0 0 30px rgba(240,24,45,.2);font:900 36px 'Barlow Condensed',Impact,sans-serif;color:#fff;letter-spacing:1px}
+.leadership-label{margin:0;color:#ff929b;font-size:9px;font-weight:900;letter-spacing:1.7px}
+.leadership-card h3{margin:9px 0 2px;color:#fff;font-size:38px;letter-spacing:1px}
+.leadership-name{margin:0 0 15px;color:#aeb4c1;font-size:13px}
+.leadership-role{display:inline-block;padding:9px 14px;background:#291219;border:1px solid #642532;border-radius:6px;color:#ff929b;font-size:10px;font-weight:900;letter-spacing:1.3px}
+.leadership-divider{height:1px;margin:22px 0;background:linear-gradient(90deg,transparent,#642532,transparent)}
+.leadership-quote{max-width:270px;margin:0 auto;color:#aeb4c1;font-size:11px;line-height:1.8}
+@media(max-width:600px){.leadership-card{padding:27px 20px}.leadership-grid{margin-top:25px}}
+</style>
   <footer class="footer"><a class="brand" href="#inicio"><img class="brand-logo" src="https://i.imgur.com/PpOaLAu.png" alt="HYDRA 7"><span>HYDRA <b>7</b></span></a><p>© <span id="year"></span> HYDRA 7. Todos os direitos reservados.</p><div class="social-links"><a href="https://www.instagram.com/hydrasete/" target="_blank" rel="noopener noreferrer">INSTAGRAM</a><a href="https://www.tiktok.com/@hydra7.ff" target="_blank" rel="noopener noreferrer">TIKTOK</a></div><a href="admin.html">Área administrativa</a></footer>
 </body>
 </html>
