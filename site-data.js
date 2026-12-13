@@ -88,29 +88,34 @@
       empty("publicResults","RESULTADOS INDISPONÍVEIS","Não foi possível carregar as pontuações individuais.");
     } else {
       const rows=results||[];
-      const anchors=rows.map(r=>(String(r.descricao||"").match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]).filter(Boolean).sort();
+      const generalRows=rows.filter(r=>String(r.descricao||"").includes("MODELO: GERAL"));
+      const anchors=generalRows.map(r=>r.data_resultado).filter(Boolean).sort();
       const anchor=anchors.length?anchors[anchors.length-1]:null;
       if(!members?.length){
         empty("publicResults","ELENCO INDISPONÍVEL","Não foi possível localizar os membros ativos.");
       } else if(!anchor){
-        empty("publicResults","PRÓXIMA GG","As pontuações individuais aparecerão aqui após o primeiro registro.");
+        const legacyAnchors=rows.map(r=>(String(r.descricao||"").match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]).filter(Boolean).sort();
+        const legacyAnchor=legacyAnchors.length?legacyAnchors[legacyAnchors.length-1]:null;
+        if(!legacyAnchor){
+          empty("publicResults","PRÓXIMA GG","As pontuações individuais aparecerão aqui após o primeiro registro.");
+        } else {
+          const saturdayDate=(()=>{const d=new Date(legacyAnchor+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
+          const cycleRows=rows.filter(r=>(String(r.descricao||"").match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]===legacyAnchor);
+          const scoreFor=(member,day)=>{const found=cycleRows.find(r=>(String(r.membro_id)===String(member.id)||(!r.membro_id&&normalizeSearch(r.nick)===normalizeSearch(member.nick||member.nome)))&&r.data_resultado===day);return found?Number(found.pontos)||0:null;};
+          resultsEl.innerHTML=members.map((m,i)=>{
+            const link=(links||[]).find(x=>String(x.membro_id)===String(m.id)),line=(lines||[]).find(x=>String(x.id)===String(link?.line_id));
+            const friday=scoreFor(m,legacyAnchor),saturdayTotal=scoreFor(m,saturdayDate),saturday=saturdayTotal===null?null:Math.max(0,saturdayTotal-(friday||0)),total=saturdayTotal===null?(friday??0):saturdayTotal;
+            const nick=m.nick||m.nome||"Jogador HYDRA 7",role=link?.funcao||m.funcao||"Não definida";
+            return '<article class="public-gg-card"><div class="public-gg-head"><span>HYDRA 7 / '+String(i+1).padStart(2,"0")+'</span><span class="public-gg-cycle">GG '+esc(legacyAnchor.split("-").reverse().join("/"))+'</span></div><h3>'+esc(nick)+'</h3><div class="public-gg-info"><span><small>ID FREE FIRE</small><strong>'+esc(m.id_jogo||"Não informado")+'</strong></span><span><small>FUNÇÃO</small><strong>'+esc(role)+'</strong></span>'+(line?'<span><small>LINE</small><strong>'+esc(line.nome)+'</strong></span>':'')+'</div><div class="public-gg-scores"><div><small>SEXTA-FEIRA</small><strong>'+(friday===null?"—":friday)+' <i>PTS</i></strong></div><div><small>SÁBADO</small><strong>'+(saturday===null?"Pendente":saturday+' <i>PTS</i>')+'</strong></div></div><div class="public-gg-total"><span>TOTAL DA GG</span><strong>'+total+' PTS</strong></div></article>';
+          }).join("");
+        }
       } else {
-        const saturdayDate=(()=>{const d=new Date(anchor+"T12:00:00");d.setDate(d.getDate()+1);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");})();
-        const cycleRows=rows.filter(r=>((String(r.descricao||"").match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||r.data_resultado)===anchor);
-        const scoreFor=(member,day)=>{
-          const found=cycleRows.find(r=>(String(r.membro_id)===String(member.id)||(!r.membro_id&&normalizeSearch(r.nick)===normalizeSearch(member.nick||member.nome)))&&r.data_resultado===day);
-          return found?Number(found.pontos)||0:null;
-        };
+        const cycleRows=generalRows.filter(r=>r.data_resultado===anchor);
+        const scoreFor=member=>cycleRows.find(r=>(String(r.membro_id)===String(member.id)||(!r.membro_id&&normalizeSearch(r.nick)===normalizeSearch(member.nick||member.nome))));
         resultsEl.innerHTML=members.map((m,i)=>{
-          const link=(links||[]).find(x=>String(x.membro_id)===String(m.id));
-          const line=(lines||[]).find(x=>String(x.id)===String(link?.line_id));
-          const friday=scoreFor(m,anchor);
-          const saturdayTotal=scoreFor(m,saturdayDate);
-          const saturday= saturdayTotal===null?null:Math.max(0,saturdayTotal-(friday||0));
-          const total=saturdayTotal===null?(friday??0):saturdayTotal;
-          const nick=m.nick||m.nome||"Jogador HYDRA 7";
-          const role=link?.funcao||m.funcao||"Não definida";
-          return '<article class="public-gg-card"><div class="public-gg-head"><span>HYDRA 7 / '+String(i+1).padStart(2,"0")+'</span><span class="public-gg-cycle">GG '+esc(anchor.split("-").reverse().join("/"))+'</span></div><h3>'+esc(nick)+'</h3><div class="public-gg-info"><span><small>ID FREE FIRE</small><strong>'+esc(m.id_jogo||"Não informado")+'</strong></span><span><small>FUNÇÃO</small><strong>'+esc(role)+'</strong></span>'+(line?'<span><small>LINE</small><strong>'+esc(line.nome)+'</strong></span>':'')+'</div><div class="public-gg-scores"><div><small>SEXTA-FEIRA</small><strong>'+(friday===null?"—":friday)+' <i>PTS</i></strong></div><div><small>SÁBADO</small><strong>'+(saturday===null?"Pendente":saturday+' <i>PTS</i>')+'</strong></div></div><div class="public-gg-total"><span>TOTAL DA GG</span><strong>'+total+' PTS</strong></div></article>';
+          const link=(links||[]).find(x=>String(x.membro_id)===String(m.id)),line=(lines||[]).find(x=>String(x.id)===String(link?.line_id));
+          const score=scoreFor(m),nick=m.nick||m.nome||"Jogador HYDRA 7",role=link?.funcao||m.funcao||"Não definida";
+          return '<article class="public-gg-card"><div class="public-gg-head"><span>HYDRA 7 / '+String(i+1).padStart(2,"0")+'</span><span class="public-gg-cycle">GG '+esc(anchor.split("-").reverse().join("/"))+'</span></div><h3>'+esc(nick)+'</h3><div class="public-gg-info"><span><small>ID FREE FIRE</small><strong>'+esc(m.id_jogo||"Não informado")+'</strong></span><span><small>FUNÇÃO</small><strong>'+esc(role)+'</strong></span>'+(line?'<span><small>LINE</small><strong>'+esc(line.nome)+'</strong></span>':'')+'</div><div class="public-gg-total"><span>PONTUAÇÃO GERAL DA GG</span><strong>'+(score?Number(score.pontos)||0:"PENDENTE")+(score?' PTS':'')+'</strong></div></article>';
         }).join("");
       }
     }
