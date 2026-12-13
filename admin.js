@@ -281,54 +281,27 @@
     if(linkError||memberError||lineError){setMessage("dashboardMessage","Não foi possível carregar os dados da GG: "+(linkError?.message||memberError?.message||lineError?.message),true);return;}
     if(!members?.length){setMessage("dashboardMessage","Não há membros ativos cadastrados para lançar pontuações.",true);return;}
     const editor=$("editor"),now=new Date(),today=new Date(now.getFullYear(),now.getMonth(),now.getDate());
-    const friday=new Date(today);
-    friday.setDate(today.getDate()-(today.getDay()===5?0:today.getDay()===6?1:today.getDay()===0?2:today.getDay()+2));
     const dateValue=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
-    const saturday=new Date(friday);saturday.setDate(friday.getDate()+1);
-    editor.innerHTML='<form id="ggBatchForm"><div class="editor-head"><div><h3>REGISTRAR PONTUAÇÃO DA GG</h3><small class="gg-form-subtitle">Todos os membros ativos aparecem automaticamente. Use a busca por nick para localizar alguém.</small></div><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="gg-batch-controls gg-batch-controls-all"><label class="field"><span>SEXTA-FEIRA DA GG</span><input id="ggFriday" type="date" required value="'+dateValue(friday)+'"></label><label class="field"><span>DIA DO LANÇAMENTO</span><select id="ggDay"><option value="sexta">Sexta-feira</option><option value="sabado">Sábado</option></select></label></div><label class="gg-search-label"><span>BUSCAR MEMBRO</span><input id="ggMemberSearch" type="search" placeholder="Digite o nick do jogador..."></label><div id="ggDayHelp" class="gg-day-help"></div><div id="ggBatchMembers" class="gg-batch-members"><p class="admin-loading">Carregando membros...</p></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR PONTUAÇÕES</button></div><p id="editorMessage" class="admin-message" role="status"></p></form>';
+    editor.innerHTML='<form id="ggBatchForm"><div class="editor-head"><div><h3>REGISTRAR PONTUAÇÃO DA GG</h3><small class="gg-form-subtitle">Lance somente a pontuação geral de cada jogador na GG inteira. Os registros antigos de sexta e sábado serão mantidos.</small></div><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="gg-batch-controls"><label class="field"><span>DATA DA GG</span><input id="ggDate" type="date" required value="'+dateValue(today)+'"></label></div><label class="gg-search-label"><span>BUSCAR MEMBRO</span><input id="ggMemberSearch" type="search" placeholder="Digite o nick do jogador..."></label><div class="gg-day-help"><strong>GG COMPLETA:</strong> informe uma única pontuação final por jogador, somando o desempenho de toda a GG.</div><div id="ggBatchMembers" class="gg-batch-members"><p class="admin-loading">Carregando membros...</p></div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR PONTUAÇÕES GERAIS</button></div><p id="editorMessage" class="admin-message" role="status"></p></form>';
     editor.hidden=false;editingId=null;
     $("cancelEdit").addEventListener("click",()=>{editor.hidden=true;});
-    const dateInput=$("ggFriday"),daySelect=$("ggDay"),searchInput=$("ggMemberSearch"),membersWrap=$("ggBatchMembers"),help=$("ggDayHelp");
-    const nextDate=()=>{const d=new Date(dateInput.value+"T12:00:00");d.setDate(d.getDate()+1);return dateValue(d);};
-    const getRoster=()=>members.map(m=>{
-      const link=links.find(x=>String(x.membro_id)===String(m.id));
+    const dateInput=$("ggDate"),searchInput=$("ggMemberSearch"),membersWrap=$("ggBatchMembers");
+    const roster=members.map(m=>{
+      const link=(links||[]).find(x=>String(x.membro_id)===String(m.id));
       const line=link?(lines||[]).find(l=>String(l.id)===String(link.line_id)):null;
       const role=link?.funcao||m.funcao||"";
       return {...m,role,lineName:line?.nome||"Sem Line",target:ggTargetForRole(role)};
     });
     async function renderBatchMembers(){
-      const d=new Date(dateInput.value+"T12:00:00");
-      if(!dateInput.value||d.getDay()!==5){dateInput.setCustomValidity("Escolha uma sexta-feira.");dateInput.reportValidity();return;}
-      dateInput.setCustomValidity("");
-      const fridayDate=dateInput.value,saturdayDate=nextDate(),day=daySelect.value,scoreDate=day==="sexta"?fridayDate:saturdayDate;
-      const roster=getRoster();
-      const ids=roster.map(m=>String(m.id));
-      const {data:existing,error}=await db.from("resultados_f7").select("id,membro_id,nick,pontos,data_resultado,descricao").in("membro_id",ids).in("data_resultado",[fridayDate,saturdayDate]).limit(500);
+      if(!dateInput.value)return;
+      const {data:existing,error}=await db.from("resultados_f7").select("id,membro_id,nick,pontos,data_resultado,descricao").eq("data_resultado",dateInput.value).limit(500);
       if(error){membersWrap.innerHTML='<p class="admin-error">Erro ao consultar pontuações anteriores: '+escapeHtml(error.message)+'</p>';return;}
-      const scoreRows=existing||[];
-      help.innerHTML=day==="sexta"
-        ?'<strong>SEXTA-FEIRA:</strong> informe a pontuação feita nesse dia.'
-        :'<strong>SÁBADO:</strong> informe o total acumulado que aparece no jogo (sexta + sábado). O painel calcula automaticamente os pontos feitos somente no sábado.';
-      membersWrap.innerHTML='<div class="gg-batch-heading"><span>JOGADOR · LINE · FUNÇÃO</span><span>'+(day==="sexta"?"PONTOS DE SEXTA":"TOTAL ACUMULADO")+'</span></div>'+roster.map(m=>{
-        const fridayRow=scoreRows.find(r=>String(r.membro_id)===String(m.id)&&r.data_resultado===fridayDate);
-        const current=scoreRows.find(r=>String(r.membro_id)===String(m.id)&&r.data_resultado===scoreDate);
-        const fridayPoints=fridayRow?Number(fridayRow.pontos)||0:null;
-        const shown=current?Number(current.pontos):"";
-        const net=current&&day==="sabado"&&fridayPoints!==null?Math.max(0,Number(current.pontos)-fridayPoints):null;
-        return '<div class="gg-batch-row" data-member="'+escapeHtml(m.id)+'" data-existing="'+escapeHtml(current?.id||"")+'" data-role="'+escapeHtml(m.role)+'" data-target="'+escapeHtml(m.target??"")+'" data-nick="'+escapeHtml(m.nick||m.nome||"Jogador")+'" data-line="'+escapeHtml(m.lineName)+'" data-friday-points="'+(fridayPoints===null?"":fridayPoints)+'"><div class="gg-batch-player"><strong>'+escapeHtml(m.nick||m.nome||"Jogador")+'</strong><small>ID '+escapeHtml(m.id_jogo||"não informado")+' · '+escapeHtml(m.lineName)+' · '+escapeHtml(m.role||"Função não definida")+'</small>'+(day==="sabado"?'<small class="gg-friday-reference">Sexta: '+(fridayPoints===null?"não lançada":fridayPoints+" pts")+'</small>':'')+'</div><label class="gg-batch-input"><input class="gg-points-input" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="'+(shown===""?"":escapeHtml(shown))+'"><small class="gg-net-preview">'+(day==="sabado"?(current&&fridayPoints!==null?"Sábado: "+net+" pts líquidos":"Informe o acumulado para calcular o sábado"):"Pontuação de sexta-feira")+'</small></label></div>';
+      const generalRows=(existing||[]).filter(r=>String(r.descricao||"").includes("MODELO: GERAL"));
+      membersWrap.innerHTML='<div class="gg-batch-heading"><span>JOGADOR · LINE · FUNÇÃO</span><span>PONTOS GERAIS</span></div>'+roster.map(m=>{
+        const current=generalRows.find(r=>String(r.membro_id)===String(m.id));
+        return '<div class="gg-batch-row" data-member="'+escapeHtml(m.id)+'" data-existing="'+escapeHtml(current?.id||"")+'" data-role="'+escapeHtml(m.role)+'" data-target="'+escapeHtml(m.target??"")+'" data-nick="'+escapeHtml(m.nick||m.nome||"Jogador")+'" data-line="'+escapeHtml(m.lineName)+'"><div class="gg-batch-player"><strong>'+escapeHtml(m.nick||m.nome||"Jogador")+'</strong><small>ID '+escapeHtml(m.id_jogo||"não informado")+' · '+escapeHtml(m.lineName)+' · '+escapeHtml(m.role||"Função não definida")+'</small></div><label class="gg-batch-input"><input class="gg-points-input" type="number" min="0" step="1" inputmode="numeric" placeholder="0" value="'+(current?escapeHtml(current.pontos):"")+'"><small class="gg-net-preview">'+(current?"Pontuação geral já registrada":"Pontuação final da GG inteira")+'</small></label></div>';
       }).join("");
-      membersWrap.querySelectorAll(".gg-points-input").forEach(input=>input.addEventListener("input",()=>{
-        const row=input.closest(".gg-batch-row"),hint=row.querySelector(".gg-net-preview"),fridayPoints=row.dataset.fridayPoints===""?null:Number(row.dataset.fridayPoints);
-        if(day==="sabado"){
-          const value=input.value===""?null:Number(input.value);
-          hint.textContent=value===null?"Informe o acumulado para calcular o sábado":(fridayPoints===null?"Registre sexta-feira primeiro":value<fridayPoints?"O acumulado está abaixo da pontuação de sexta":"Sábado: "+(value-fridayPoints)+" pts líquidos");
-          hint.classList.toggle("invalid",value!==null&&(fridayPoints===null||value<fridayPoints));
-        } else hint.textContent=input.value===""?"Pontuação de sexta-feira":"Pontuação de sexta-feira: "+input.value+" pts";
-      }));
       filterMembers();
-      membersWrap.dataset.friday=fridayDate;
-      membersWrap.dataset.saturday=saturdayDate;
-      membersWrap.dataset.day=day;
     }
     function filterMembers(){
       const term=searchInput.value.trim().toLocaleLowerCase("pt-BR");
@@ -338,39 +311,26 @@
       });
     }
     dateInput.addEventListener("change",renderBatchMembers);
-    daySelect.addEventListener("change",renderBatchMembers);
     searchInput.addEventListener("input",filterMembers);
     $("ggBatchForm").addEventListener("submit",async ev=>{
       ev.preventDefault();
-      const form=ev.currentTarget,submit=form.querySelector('button[type="submit"]'),message=$("editorMessage");
-      const fridayDate=dateInput.value,saturdayDate=nextDate(),day=daySelect.value,scoreDate=day==="sexta"?fridayDate:saturdayDate;
-      const d=new Date(fridayDate+"T12:00:00");
-      if(!fridayDate||d.getDay()!==5){message.textContent="Escolha uma data de sexta-feira.";return;}
-      const batchRows=[...membersWrap.querySelectorAll(".gg-batch-row")];
-      const pending=batchRows.filter(row=>row.querySelector(".gg-points-input").value!=="");
+      const submit=ev.currentTarget.querySelector('button[type="submit"]'),message=$("editorMessage");
+      if(!dateInput.value){message.textContent="Informe a data da GG.";return;}
+      const pending=[...membersWrap.querySelectorAll(".gg-batch-row")].filter(row=>row.querySelector(".gg-points-input").value!=="");
       if(!pending.length){message.textContent="Preencha a pontuação de pelo menos um jogador.";return;}
-      if(day==="sabado"){
-        const missing=pending.find(row=>row.dataset.fridayPoints==="");
-        if(missing){message.textContent="Registre primeiro a pontuação de sexta de todos os jogadores que serão lançados no sábado. Confira: "+missing.dataset.nick+".";return;}
-      }
-      const invalid=pending.find(row=>{
-        const value=Number(row.querySelector(".gg-points-input").value);
-        const fridayPoints=row.dataset.fridayPoints===""?null:Number(row.dataset.fridayPoints);
-        return !Number.isFinite(value)||value<0||(day==="sabado"&&(fridayPoints===null||value<fridayPoints));
-      });
-      if(invalid){message.textContent=day==="sabado"?"O acumulado de sábado não pode ser menor que a pontuação de sexta.":"Confira as pontuações informadas.";return;}
-      submit.disabled=true;message.textContent="Salvando pontuações...";
+      const invalid=pending.find(row=>!Number.isFinite(Number(row.querySelector(".gg-points-input").value))||Number(row.querySelector(".gg-points-input").value)<0);
+      if(invalid){message.textContent="Confira a pontuação de "+invalid.dataset.nick+".";return;}
+      submit.disabled=true;message.textContent="Salvando pontuações gerais...";
       try{
         for(const row of pending){
           const points=Number(row.querySelector(".gg-points-input").value);
-          const existingId=row.dataset.existing;
-          const role=row.dataset.role,target=row.dataset.target;
-          const description="Line: "+row.dataset.line+" | Função: "+role+" | Meta: "+(target||"N/D")+" pts | GG: "+fridayDate+" | Dia: "+scoreDate+" | META INDIVIDUAL "+(points>=Number(target||0)?"BATIDA":"NÃO BATIDA")+(day==="sabado"?" | Valor informado: acumulado sexta + sábado":"");
-          const payload={membro_id:row.dataset.member,nick:row.dataset.nick,pontos:points,colocacao:null,data_resultado:scoreDate,descricao:description};
-          const result=existingId?await db.from("resultados_f7").update(payload).eq("id",existingId):await db.from("resultados_f7").insert(payload);
+          const target=row.dataset.target;
+          const description="Line: "+row.dataset.line+" | Função: "+row.dataset.role+" | Meta: "+(target||"N/D")+" pts | GG: "+dateInput.value+" | MODELO: GERAL | META INDIVIDUAL "+(target!==""&&points>=Number(target)?"BATIDA":"NÃO BATIDA");
+          const payload={membro_id:row.dataset.member,nick:row.dataset.nick,pontos:points,colocacao:null,data_resultado:dateInput.value,descricao};
+          const result=row.dataset.existing?await db.from("resultados_f7").update(payload).eq("id",row.dataset.existing):await db.from("resultados_f7").insert(payload);
           if(result.error)throw new Error("Erro em "+row.dataset.nick+": "+result.error.message);
         }
-        setMessage("dashboardMessage","Pontuações de "+(day==="sexta"?"sexta-feira":"sábado")+" salvas para "+pending.length+" membro(s).");
+        setMessage("dashboardMessage","Pontuações gerais da GG salvas para "+pending.length+" membro(s). O histórico antigo foi preservado.");
         await renderResultsManager();
         editor.hidden=true;
       }catch(err){message.textContent=err.message;setMessage("dashboardMessage",err.message,true);submit.disabled=false;}
@@ -412,8 +372,8 @@
       const cards=[...grouped.values()].sort((a,b)=>b.anchor.localeCompare(a.anchor)).map(group=>{
         const line=allLines.find(l=>l.nome===group.lineName),target=line?targetForLine(line.id):0;
         const hit=target>0&&group.total>=target;
-        const rows=group.rows.sort((a,b)=>String(a.data_resultado).localeCompare(String(b.data_resultado))).map(r=>'<div class="gg-result-card"><div class="gg-result-top"><span>'+escapeHtml(r.data_resultado||"Data não informada")+'</span><span class="gg-result-status old">'+(r.data_resultado===group.anchor?"SEXTA":"SÁBADO")+'</span></div><h3>'+escapeHtml(r.nick||"Jogador")+'</h3><strong class="gg-result-points">'+escapeHtml(r.pontos??"—")+' <small>PTS</small></strong><p>'+escapeHtml(r.descricao||"Sem detalhes cadastrados.")+'</p><div class="row-actions"><button class="danger" data-delete="'+escapeHtml(r.id)+'">EXCLUIR RESULTADO</button></div></div>').join("");
-        return '<section class="gg-line-summary"><div class="admin-line-card-head"><div><span class="admin-line-kicker">GG · SEXTA + SÁBADO</span><h3>'+escapeHtml(group.lineName)+'</h3><small>'+escapeHtml(group.anchor)+'</small></div></div><div class="gg-meta-preview"><span>TOTAL DA LINE · META '+(target||"N/D")+' PTS</span><strong>'+group.total+' / '+(target||"—")+' PONTOS · '+(hit?"META BATIDA":"META NÃO BATIDA")+'</strong></div><div class="gg-results-grid">'+rows+'</div></section>';
+        const rows=group.rows.sort((a,b)=>String(a.data_resultado).localeCompare(String(b.data_resultado))).map(r=>'<div class="gg-result-card"><div class="gg-result-top"><span>'+escapeHtml(r.data_resultado||"Data não informada")+'</span><span class="gg-result-status old">'+(String(r.descricao||"").includes("MODELO: GERAL")?"GG GERAL":(r.data_resultado===group.anchor?"SEXTA":"SÁBADO"))+'</span></div><h3>'+escapeHtml(r.nick||"Jogador")+'</h3><strong class="gg-result-points">'+escapeHtml(r.pontos??"—")+' <small>PTS</small></strong><p>'+escapeHtml(r.descricao||"Sem detalhes cadastrados.")+'</p><div class="row-actions"><button class="danger" data-delete="'+escapeHtml(r.id)+'">EXCLUIR RESULTADO</button></div></div>').join("");
+        return '<section class="gg-line-summary"><div class="admin-line-card-head"><div><span class="admin-line-kicker">GG · RESULTADO GERAL / HISTÓRICO</span><h3>'+escapeHtml(group.lineName)+'</h3><small>'+escapeHtml(group.anchor)+'</small></div></div><div class="gg-meta-preview"><span>TOTAL DA LINE · META '+(target||"N/D")+' PTS</span><strong>'+group.total+' / '+(target||"—")+' PONTOS · '+(hit?"META BATIDA":"META NÃO BATIDA")+'</strong></div><div class="gg-results-grid">'+rows+'</div></section>';
       }).join("");
       $("tableWrap").innerHTML=summaryPanel+cards;
     }
