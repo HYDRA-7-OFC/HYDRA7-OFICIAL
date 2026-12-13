@@ -364,8 +364,9 @@
         const desc=String(r.descricao||"");
         const anchor=(desc.match(/GG:\s*(\d{4}-\d{2}-\d{2})/)||[])[1]||r.data_resultado||"Sem data";
         const lineName=(desc.match(/Line:\s*([^|]+)/)||[])[1]?.trim()||"Line não identificada";
-        const key=anchor+"|"+lineName;
-        if(!grouped.has(key))grouped.set(key,{anchor,lineName,rows:[],total:0});
+        const isGeneral=desc.includes("MODELO: GERAL");
+        const key=anchor+"|"+lineName+"|"+(isGeneral?"GERAL":"LEGADO");
+        if(!grouped.has(key))grouped.set(key,{anchor,lineName,rows:[],total:0,isGeneral});
         const group=grouped.get(key);group.rows.push(r);group.total+=Number(r.pontos)||0;
       });
       const targetForLine=lineId=>allLinks.filter(x=>String(x.line_id)===String(lineId)).reduce((sum,x)=>sum+(ggTargetForRole(x.funcao)||0),0);
@@ -373,7 +374,7 @@
         const line=allLines.find(l=>l.nome===group.lineName),target=line?targetForLine(line.id):0;
         const hit=target>0&&group.total>=target;
         const rows=group.rows.sort((a,b)=>String(a.data_resultado).localeCompare(String(b.data_resultado))).map(r=>'<div class="gg-result-card"><div class="gg-result-top"><span>'+escapeHtml(r.data_resultado||"Data não informada")+'</span><span class="gg-result-status old">'+(String(r.descricao||"").includes("MODELO: GERAL")?"GG GERAL":(r.data_resultado===group.anchor?"SEXTA":"SÁBADO"))+'</span></div><h3>'+escapeHtml(r.nick||"Jogador")+'</h3><strong class="gg-result-points">'+escapeHtml(r.pontos??"—")+' <small>PTS</small></strong><p>'+escapeHtml(r.descricao||"Sem detalhes cadastrados.")+'</p><div class="row-actions"><button class="danger" data-delete="'+escapeHtml(r.id)+'">EXCLUIR RESULTADO</button></div></div>').join("");
-        return '<section class="gg-line-summary"><div class="admin-line-card-head"><div><span class="admin-line-kicker">GG · RESULTADO GERAL / HISTÓRICO</span><h3>'+escapeHtml(group.lineName)+'</h3><small>'+escapeHtml(group.anchor)+'</small></div></div><div class="gg-meta-preview"><span>TOTAL DA LINE · META '+(target||"N/D")+' PTS</span><strong>'+group.total+' / '+(target||"—")+' PONTOS · '+(hit?"META BATIDA":"META NÃO BATIDA")+'</strong></div><div class="gg-results-grid">'+rows+'</div></section>';
+        return '<section class="gg-line-summary"><div class="admin-line-card-head"><div><span class="admin-line-kicker">'+(group.isGeneral?"GG · PONTUAÇÃO GERAL":"GG · HISTÓRICO ANTIGO")+'</span><h3>'+escapeHtml(group.lineName)+'</h3><small>'+escapeHtml(group.anchor)+'</small></div></div><div class="gg-meta-preview"><span>TOTAL DA LINE · META '+(target||"N/D")+' PTS</span><strong>'+group.total+' / '+(target||"—")+' PONTOS · '+(hit?"META BATIDA":"META NÃO BATIDA")+'</strong></div><div class="gg-results-grid">'+rows+'</div></section>';
       }).join("");
       $("tableWrap").innerHTML=summaryPanel+cards;
     }
