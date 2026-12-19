@@ -88,6 +88,7 @@
       button.disabled=false;
     }
   }
+  window.exportHydraBackup = exportHydraBackup;
   async function load() {
     $("applications").innerHTML='<p class="admin-loading">Carregando inscrições...</p>';
     const [{data,error},{data:members,error:membersError}]=await Promise.all([
@@ -278,12 +279,6 @@
   });
   $("logoutButton").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").hidden=true;$("loginPanel").hidden=false;$("password").value="";});
   $("refreshButton").addEventListener("click",load);
-  document.addEventListener("click",ev=>{
-    const button=ev.target.closest("#exportBackupButton");
-    if(!button) return;
-    ev.preventDefault();
-    exportHydraBackup();
-  });
   const pushButton=$("enablePushButton");
   if(pushButton) {
     window.OneSignalDeferred=window.OneSignalDeferred||[];
