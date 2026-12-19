@@ -11,7 +11,7 @@
 <script>window.OneSignalDeferred=window.OneSignalDeferred||[];OneSignalDeferred.push(async function(OneSignal){await OneSignal.init({appId:"5718faa6-5e14-42f1-b98a-0c22758c4109"});});</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js"></script>
-<script src="admin-inscricoes.js?v=hydra7-backup-progress-20261219" defer></script>
+<script src="admin-inscricoes.js?v=hydra7-backup-debug-20261219" defer></script>
 </head>
 <body class="admin-page">
 <header class="topbar">
@@ -35,7 +35,7 @@
 <div><p class="eyebrow">CENTRAL DE RECRUTAMENTO</p><h1 class="admin-title">ANÁLISE DE <span>INSCRIÇÕES</span></h1><p id="welcome" class="admin-subtitle"></p></div>
 <button id="logoutButton" class="button button-outline">SAIR</button>
 </div>
-<div class="admin-toolbar"><div><h2>INSCRIÇÕES RECEBIDAS</h2><p>Confira os dados e defina o status de cada candidato.</p></div><div class="admin-toolbar-actions"><button id="enablePushButton" class="button button-outline" type="button">ATIVAR NOTIFICAÇÕES NESTE CELULAR</button><button id="exportBackupButton" class="button button-outline" type="button" onclick="alert('O clique no botão foi recebido.'); if(window.exportHydraBackup){window.exportHydraBackup()}else{document.getElementById('dashboardMessage').textContent='O código de exportação não carregou.'}">EXPORTAR BACKUP</button><button id="refreshButton" class="button button-red">ATUALIZAR</button></div></div>
+<div class="admin-toolbar"><div><h2>INSCRIÇÕES RECEBIDAS</h2><p>Confira os dados e defina o status de cada candidato.</p></div><div class="admin-toolbar-actions"><button id="enablePushButton" class="button button-outline" type="button">ATIVAR NOTIFICAÇÕES NESTE CELULAR</button><button id="exportBackupButton" class="button button-outline" type="button" onclick="const s=document.getElementById('dashboardMessage');s.textContent='Clique recebido. Iniciando exportação...';if(typeof window.exportHydraBackup!=='function'){s.textContent='ERRO: a função de exportação não foi carregada.';}else{window.exportHydraBackup().catch(e=>{s.textContent='ERRO AO INICIAR: '+(e?.message||e);});}">EXPORTAR BACKUP</button><button id="refreshButton" class="button button-red">ATUALIZAR</button></div></div>
 <div class="admin-filters">
 <button class="admin-tab active" data-filter="Pendente">PENDENTES</button>
 <button class="admin-tab" data-filter="AguardandoAdicao">FALTAM ADICIONAR</button>
