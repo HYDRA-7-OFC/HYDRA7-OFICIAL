@@ -432,3 +432,19 @@
   .hero-actions{position:relative;z-index:3}
   .hero-socials{position:relative;z-index:3}
 }
+
+
+/* CHAMPIONSHIPS MANAGER */
+.champ-create,.champ-admin-card{background:linear-gradient(145deg,#171717,#0d0d0d);border:1px solid #343434;border-radius:16px;padding:20px;margin:0 0 20px}
+.champ-create h3,.champ-admin-card h3{margin:0 0 14px;color:#fff;letter-spacing:.08em}
+.champ-admin-head{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-bottom:18px}
+.champ-admin-head small{color:#aaa}
+.champ-line-select{width:100%;min-height:120px;background:#090909;color:#fff;border:1px solid #444;border-radius:10px;padding:10px}
+.champ-participants,.champ-matches{margin-top:18px;padding-top:16px;border-top:1px solid #333}
+.champ-participants h4,.champ-matches h4{font-size:.82rem;letter-spacing:.12em;color:#d8b0b0;margin:0 0 14px}
+.champ-place-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:10px}
+.champ-match-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;align-items:end}
+.champ-match-list{display:grid;gap:10px;margin-top:16px}
+.champ-match-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;padding:13px;background:#090909;border:1px solid #333;border-radius:10px;color:#eee}
+.champ-match-row small{width:100%;color:#c99}
+@media(max-width:600px){.champ-create,.champ-admin-card{padding:14px}.champ-admin-head{align-items:flex-start}.champ-match-form{grid-template-columns:1fr 1fr}}
