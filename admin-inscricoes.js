@@ -40,7 +40,10 @@
   async function exportHydraBackup() {
     const button=$("exportBackupButton");
     button.disabled=true;
-    message("Preparando backup protegido do banco antigo...");
+    const area=$("backupDownloadArea");
+    area.hidden=true;
+    area.replaceChildren();
+    message("Preparando backup do banco antigo...");
     const tables=[
       "inscricoes_f7",
       "membros_f7",
@@ -54,24 +57,34 @@
       "advertencias_f7"
     ];
     try {
-      const backup={project:"HYDRA 7",exported_at:new Date().toISOString(),tables:{}};
+      const backup={project:"HYDRA 7",exported_at:new Date().toISOString(),tables:{},unavailable_tables:[]};
       for(const table of tables) {
         message("Exportando tabela "+table+"...");
         const records=[];
         const pageSize=500;
+        let missingTable=false;
         for(let offset=0;;offset+=pageSize) {
           const {data,error}=await db.from(table).select("*").range(offset,offset+pageSize-1);
-          if(error) throw new Error("Tabela "+table+": "+error.message);
+          if(error) {
+            const missing=error.code==="PGRST205" || /Could not find the table .* in the schema cache/i.test(error.message||"");
+            if(missing && offset===0) {
+              missingTable=true;
+              backup.unavailable_tables.push({table,reason:error.message});
+              break;
+            }
+            throw new Error("Tabela "+table+": "+error.message);
+          }
           const batch=data||[];
           records.push(...batch);
           if(batch.length<pageSize) break;
         }
-        backup.tables[table]=records;
-        message("Tabela "+table+": "+records.length+" registros. Continuando...");
+        if(!missingTable) backup.tables[table]=records;
+        message(missingTable
+          ? "Tabela "+table+" não existe no banco. Continuando..."
+          : "Tabela "+table+": "+records.length+" registros. Continuando...");
       }
       const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
       const url=URL.createObjectURL(blob);
-      const area=$("backupDownloadArea");
       const link=document.createElement("a");
       link.href=url;
       link.download="backup-hydra7-"+new Date().toISOString().slice(0,10)+".json";
@@ -79,13 +92,17 @@
       link.className="button button-red";
       link.style.display="inline-block";
       link.style.margin="12px 0";
-      area.hidden=false;
-      area.innerHTML="<p>Backup pronto. Toque no link abaixo para baixar:</p>";
-      area.appendChild(link);
+      area.replaceChildren();
+      const note=document.createElement("p");
       const total=Object.values(backup.tables).reduce((sum,items)=>sum+items.length,0);
-      message("Backup gerado: "+total+" registros em "+tables.length+" tabelas. O arquivo está pronto para baixar.");
+      note.textContent=backup.unavailable_tables.length
+        ? "Backup parcial. Algumas tabelas não foram encontradas; confira o relatório antes de migrar."
+        : "Backup completo. Toque no link abaixo para baixar.";
+      area.append(note,link);
+      area.hidden=false;
+      message("Backup gerado: "+total+" registros em "+Object.keys(backup.tables).length+" tabelas. Tabelas ausentes: "+backup.unavailable_tables.length+".");
     } catch(error) {
-      message("Backup incompleto. Nenhum arquivo foi baixado. "+error.message,true);
+      message("Backup interrompido. Nenhum arquivo foi liberado porque houve erro: "+error.message,true);
     } finally {
       button.disabled=false;
     }
