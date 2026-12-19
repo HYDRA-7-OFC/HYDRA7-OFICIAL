@@ -35,7 +35,7 @@
 <div><p class="eyebrow">CENTRAL DE RECRUTAMENTO</p><h1 class="admin-title">ANÁLISE DE <span>INSCRIÇÕES</span></h1><p id="welcome" class="admin-subtitle"></p></div>
 <button id="logoutButton" class="button button-outline">SAIR</button>
 </div>
-<div class="admin-toolbar"><div><h2>INSCRIÇÕES RECEBIDAS</h2><p>Confira os dados e defina o status de cada candidato.</p></div><div class="admin-toolbar-actions"><button id="enablePushButton" class="button button-outline" type="button">ATIVAR NOTIFICAÇÕES NESTE CELULAR</button><button id="exportBackupButton" class="button button-outline" type="button">EXPORTAR BACKUP</button><button id="refreshButton" class="button button-red">ATUALIZAR</button></div></div>
+<div class="admin-toolbar"><div><h2>INSCRIÇÕES RECEBIDAS</h2><p>Confira os dados e defina o status de cada candidato.</p></div><div class="admin-toolbar-actions"><button id="enablePushButton" class="button button-outline" type="button">ATIVAR NOTIFICAÇÕES NESTE CELULAR</button><button id="exportBackupButton" class="button button-outline" type="button" onclick="if(window.exportHydraBackup){window.exportHydraBackup()}else{document.getElementById('dashboardMessage').textContent='O script de backup ainda não carregou. Atualize a página.'}">EXPORTAR BACKUP</button><button id="refreshButton" class="button button-red">ATUALIZAR</button></div></div>
 <div class="admin-filters">
 <button class="admin-tab active" data-filter="Pendente">PENDENTES</button>
 <button class="admin-tab" data-filter="AguardandoAdicao">FALTAM ADICIONAR</button>
