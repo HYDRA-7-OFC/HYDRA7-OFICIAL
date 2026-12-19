@@ -56,6 +56,7 @@
     try {
       const backup={project:"HYDRA 7",exported_at:new Date().toISOString(),tables:{}};
       for(const table of tables) {
+        message("Exportando tabela "+table+"...");
         const records=[];
         const pageSize=500;
         for(let offset=0;;offset+=pageSize) {
@@ -66,6 +67,7 @@
           if(batch.length<pageSize) break;
         }
         backup.tables[table]=records;
+        message("Tabela "+table+": "+records.length+" registros. Continuando...");
       }
       const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
       const url=URL.createObjectURL(blob);
