@@ -91,6 +91,13 @@
     }
   }
   window.exportHydraBackup = exportHydraBackup;
+  const backupButton = $("exportBackupButton");
+  if (backupButton) {
+    backupButton.addEventListener("click", () => {
+      message("Clique recebido. Iniciando leitura do banco antigo...");
+      exportHydraBackup().catch(error => message("Falha ao iniciar backup: " + (error.message || error), true));
+    });
+  }
   async function load() {
     $("applications").innerHTML='<p class="admin-loading">Carregando inscrições...</p>';
     const [{data,error},{data:members,error:membersError}]=await Promise.all([
