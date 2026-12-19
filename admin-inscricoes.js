@@ -37,6 +37,53 @@
     $("welcome").textContent="Bem-vindo(a), "+(data.nome || user.email)+".";
     await load();
   }
+  async function exportHydraBackup() {
+    const button=$("exportBackupButton");
+    button.disabled=true;
+    message("Preparando backup protegido do banco antigo...");
+    const tables=[
+      "inscricoes_f7",
+      "membros_f7",
+      "lines_f7",
+      "line_membros_f7",
+      "resultados_f7",
+      "campeonatos_f7",
+      "campeonato_lines_f7",
+      "campeonato_partidas_f7",
+      "noticias_f7",
+      "advertencias_f7"
+    ];
+    try {
+      const backup={project:"HYDRA 7",exported_at:new Date().toISOString(),tables:{}};
+      for(const table of tables) {
+        const records=[];
+        const pageSize=500;
+        for(let offset=0;;offset+=pageSize) {
+          const {data,error}=await db.from(table).select("*").range(offset,offset+pageSize-1);
+          if(error) throw new Error("Tabela "+table+": "+error.message);
+          const batch=data||[];
+          records.push(...batch);
+          if(batch.length<pageSize) break;
+        }
+        backup.tables[table]=records;
+      }
+      const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
+      const url=URL.createObjectURL(blob);
+      const link=document.createElement("a");
+      link.href=url;
+      link.download="backup-hydra7-"+new Date().toISOString().slice(0,10)+".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      const total=Object.values(backup.tables).reduce((sum,items)=>sum+items.length,0);
+      message("Backup gerado: "+total+" registros em "+tables.length+" tabelas. Guarde o arquivo em local privado.");
+    } catch(error) {
+      message("Backup incompleto. Nenhum arquivo foi baixado. "+error.message,true);
+    } finally {
+      button.disabled=false;
+    }
+  }
   async function load() {
     $("applications").innerHTML='<p class="admin-loading">Carregando inscrições...</p>';
     const [{data,error},{data:members,error:membersError}]=await Promise.all([
@@ -227,6 +274,7 @@
   });
   $("logoutButton").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").hidden=true;$("loginPanel").hidden=false;$("password").value="";});
   $("refreshButton").addEventListener("click",load);
+  $("exportBackupButton").addEventListener("click",exportHydraBackup);
   const pushButton=$("enablePushButton");
   if(pushButton) {
     window.OneSignalDeferred=window.OneSignalDeferred||[];
