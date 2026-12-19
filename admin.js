@@ -433,8 +433,53 @@
       output.innerHTML='<div class="gg-summary-overview"><div><span>RESULTADO DA LINE</span><strong>'+totalPoints+' PTS</strong></div><div><span>META DA LINE</span><strong>'+(knownTargets?totalTarget+" PTS":"INDEFINIDA")+'</strong></div><div><span>MEMBROS</span><strong>'+roster.length+'</strong></div><div><span>LANÇAMENTOS</span><strong>'+completed+'/'+roster.length+'</strong></div></div><div class="gg-summary-status '+statusClass+'">'+status+'</div><div class="gg-summary-date">'+escapeHtml(line.nome)+' · '+escapeHtml(fridayDate)+' a '+escapeHtml(saturdayDate)+'</div><div class="gg-summary-player-list">'+playerRows+'</div>';
     });
   }
+
+  async function renderChampionshipManager(){
+    $("sectionTitle").textContent="CAMPEONATOS";
+    $("sectionDescription").textContent="Crie campeonatos, escolha as Lines participantes, registre colocações e partidas.";
+    $("addButton").hidden=false;$("addButton").textContent="+ NOVO CAMPEONATO";
+    $("tableWrap").innerHTML='<p class="admin-loading">Carregando campeonatos...</p>';
+    const [{data:events,error},{data:lines,lineError}]=await Promise.all([
+      db.from("campeonatos_f7").select("*").order("data_inicio",{ascending:false}).limit(100),
+      db.from("lines_f7").select("id,nome").order("nome")
+    ]);
+    if(error||lineError){$("tableWrap").innerHTML='<p class="admin-error">Erro ao carregar: '+escapeHtml(error?.message||lineError?.message)+'</p>';return;}
+    const allLines=lines||[];
+    const lineOpts=allLines.map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("");
+    $("tableWrap").innerHTML='<section class="champ-create"><h3>NOVO CAMPEONATO</h3><form id="champCreateForm" class="editor-grid"><label class="field"><span>NOME</span><input name="nome" required placeholder="Nome do campeonato"></label><label class="field"><span>FORMATO</span><select name="formato"><option value="nao_eliminatoria">Não eliminatória</option><option value="eliminatoria">Eliminatória</option></select></label><label class="field"><span>DATA DE INÍCIO</span><input name="data_inicio" type="date"></label><label class="field"><span>DATA DE TÉRMINO</span><input name="data_fim" type="date"></label><label class="field"><span>DESCRIÇÃO</span><textarea name="descricao" rows="2"></textarea></label><button class="button button-red" type="submit">CRIAR CAMPEONATO</button></form><p id="champCreateMsg" class="admin-message"></p></section>'+
+    ((events||[]).length?(events||[]).map(ev=>'<article class="champ-admin-card" data-champ="'+escapeHtml(ev.id)+'"><div class="champ-admin-head"><div><span class="admin-line-kicker">'+(ev.formato==="eliminatoria"?"CHAVE ELIMINATÓRIA":"FORMATO NÃO ELIMINATÓRIO")+'</span><h3>'+escapeHtml(ev.nome)+'</h3><small>'+escapeHtml([ev.data_inicio,ev.data_fim].filter(Boolean).join(" · ")||"Datas não definidas")+'</small></div><button class="danger" data-champ-delete="'+escapeHtml(ev.id)+'">EXCLUIR</button></div><label class="field"><span>LINES PARTICIPANTES</span><select multiple class="champ-line-select" size="5">'+allLines.map(l=>'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>').join("")+'</select><small>Use Ctrl (ou toque, no celular) para selecionar mais de uma Line.</small></label><button class="button button-outline" data-save-lines="'+escapeHtml(ev.id)+'">SALVAR PARTICIPANTES</button><div class="champ-participants" id="champParticipants-'+escapeHtml(ev.id)+'">Carregando participantes...</div><div class="champ-matches" id="champMatches-'+escapeHtml(ev.id)+'"></div></article>').join(""):'<div class="empty-state"><h3>NENHUM CAMPEONATO</h3><p>Crie o primeiro campeonato acima.</p></div>'));
+    $("champCreateForm").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),p={nome:f.get("nome"),formato:f.get("formato"),descricao:f.get("descricao")||null,data_inicio:f.get("data_inicio")||null,data_fim:f.get("data_fim")||null};const {error}=await db.from("campeonatos_f7").insert(p);$("champCreateMsg").textContent=error?error.message:"Campeonato criado.";if(!error)renderChampionshipManager();});
+    for(const ev of events||[]){
+      const card=$("tableWrap").querySelector('[data-champ="'+ev.id+'"]');
+      const {data:parts,error:pe}=await db.from("campeonato_lines_f7").select("*").eq("campeonato_id",ev.id);
+      if(pe){$("champParticipants-"+ev.id).textContent=pe.message;continue;}
+      const selected=(parts||[]).map(p=>String(p.line_id));
+      card.querySelectorAll(".champ-line-select option").forEach(o=>o.selected=selected.includes(o.value));
+      $("champParticipants-"+ev.id).innerHTML=(parts||[]).length?'<h4>CLASSIFICAÇÃO / PARTICIPANTES</h4><div class="champ-place-list">'+parts.map(p=>'<label class="field"><span>'+escapeHtml(allLines.find(l=>String(l.id)===String(p.line_id))?.nome||"Line")+' · COLOCAÇÃO</span><input type="number" min="1" data-place="'+escapeHtml(p.id)+'" value="'+escapeHtml(p.colocacao??"")+'" placeholder="Ex.: 1"></label>').join("")+'</div><button class="button button-outline" data-save-places="'+ev.id+'">SALVAR COLOCAÇÕES</button>':'<p>Nenhuma Line selecionada ainda.</p>';
+      card.querySelector('[data-save-lines]').addEventListener("click",async()=>{
+        const ids=[...card.querySelectorAll(".champ-line-select option:checked")].map(o=>o.value);
+        const {error:delErr}=await db.from("campeonato_lines_f7").delete().eq("campeonato_id",ev.id);
+        if(delErr){setMessage("dashboardMessage",delErr.message,true);return;}
+        if(ids.length){const {error:insErr}=await db.from("campeonato_lines_f7").insert(ids.map(line_id=>({campeonato_id:ev.id,line_id})));if(insErr){setMessage("dashboardMessage",insErr.message,true);return;}}
+        setMessage("dashboardMessage","Lines participantes atualizadas.");renderChampionshipManager();
+      });
+      card.querySelector('[data-save-places]')?.addEventListener("click",async()=>{
+        for(const input of card.querySelectorAll("[data-place]")){const v=input.value===""?null:Number(input.value);const {error}=await db.from("campeonato_lines_f7").update({colocacao:v}).eq("id",input.dataset.place);if(error){setMessage("dashboardMessage",error.message,true);return;}}
+        setMessage("dashboardMessage","Colocações salvas.");
+      });
+      card.querySelector('[data-champ-delete]').addEventListener("click",async()=>{if(!confirm("Excluir este campeonato e seus dados?"))return;const {error}=await db.from("campeonatos_f7").delete().eq("id",ev.id);if(error){setMessage("dashboardMessage",error.message,true);return;}renderChampionshipManager();});
+      const {data:matches, error:me}=await db.from("campeonato_partidas_f7").select("*").eq("campeonato_id",ev.id).order("fase").order("numero");
+      const matchWrap=$("champMatches-"+ev.id);
+      if(me){matchWrap.innerHTML='<p class="admin-error">'+escapeHtml(me.message)+'</p>';continue;}
+      const participantOpts=(parts||[]).map(p=>{const l=allLines.find(x=>String(x.id)===String(p.line_id));return l?'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>':"";}).join("");
+      matchWrap.innerHTML='<h4>PARTIDAS / CHAVEAMENTO</h4><form class="champ-match-form" data-match-form="'+ev.id+'"><label class="field"><span>FASE</span><input name="fase" required placeholder="Oitavas, semifinal, final..."></label><label class="field"><span>LINE A</span><select name="line_a" required><option value="">Selecione</option>'+participantOpts+'</select></label><label class="field"><span>PONTOS A</span><input name="score_a" type="number" min="0" required></label><label class="field"><span>LINE B</span><select name="line_b" required><option value="">Selecione</option>'+participantOpts+'</select></label><label class="field"><span>PONTOS B</span><input name="score_b" type="number" min="0" required></label><button class="button button-red" type="submit">REGISTRAR PARTIDA</button></form><div class="champ-match-list">'+(matches||[]).map(m=>'<div class="champ-match-row"><strong>'+escapeHtml(m.fase)+'</strong><span>'+escapeHtml(allLines.find(l=>String(l.id)===String(m.line_a_id))?.nome||"A definir")+' '+escapeHtml(m.pontos_a??"—")+' × '+escapeHtml(m.pontos_b??"—")+' '+escapeHtml(allLines.find(l=>String(l.id)===String(m.line_b_id))?.nome||"A definir")+'</span>'+(m.vencedor_line_id?'<small>Vencedora: '+escapeHtml(allLines.find(l=>String(l.id)===String(m.vencedor_line_id))?.nome||"Line")+'</small>':"")+'</div>').join("")+'</div>';
+      matchWrap.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=f.get("line_a"),b=f.get("line_b"),sa=Number(f.get("score_a")),sb=Number(f.get("score_b"));if(a===b){setMessage("dashboardMessage","Uma Line não pode jogar contra ela mesma.",true);return;}if(sa===sb){setMessage("dashboardMessage","Empate: registre o desempate antes de salvar o vencedor.",true);return;}const winner=sa>sb?a:b;const {error}=await db.from("campeonato_partidas_f7").insert({campeonato_id:ev.id,fase:f.get("fase"),line_a_id:a,line_b_id:b,pontos_a:sa,pontos_b:sb,vencedor_line_id:winner,status:"finalizada"});if(error){setMessage("dashboardMessage",error.message,true);return;}setMessage("dashboardMessage","Partida registrada. Vencedora: "+(allLines.find(l=>String(l.id)===String(winner))?.nome||"Line")+".");renderChampionshipManager();});
+    }
+  }
+
   async function loadRows() {
     const s=sections[active];
+    if(active==="campeonatos"){await renderChampionshipManager();return;}
     if(active==="resultados"){await renderResultsManager();return;}
     $("sectionTitle").textContent=s.title;$("sectionDescription").textContent=s.desc;
     $("addButton").hidden=!!s.readOnly;
@@ -467,7 +512,7 @@
     if(error){setMessage("loginMessage","Não foi possível entrar: "+error.message,true);return;}
     await showDashboard(data.user);
   });
-  $("addButton").addEventListener("click",()=>openEditor());
+  $("addButton").addEventListener("click",()=>active==="campeonatos"?$("champCreateForm")?.scrollIntoView({behavior:"smooth",block:"center"}):openEditor());
   $("logoutButton").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").hidden=true;$("loginPanel").hidden=false;$("password").value="";});
   db.auth.getSession().then(({data})=>{if(data.session)showDashboard(data.session.user);});
 })();
