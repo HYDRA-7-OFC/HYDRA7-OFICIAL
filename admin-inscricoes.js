@@ -69,15 +69,19 @@
       }
       const blob=new Blob([JSON.stringify(backup,null,2)],{type:"application/json;charset=utf-8"});
       const url=URL.createObjectURL(blob);
+      const area=$("backupDownloadArea");
       const link=document.createElement("a");
       link.href=url;
       link.download="backup-hydra7-"+new Date().toISOString().slice(0,10)+".json";
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      setTimeout(()=>URL.revokeObjectURL(url),1000);
+      link.textContent="BAIXAR ARQUIVO DE BACKUP";
+      link.className="button button-red";
+      link.style.display="inline-block";
+      link.style.margin="12px 0";
+      area.hidden=false;
+      area.innerHTML="<p>Backup pronto. Toque no link abaixo para baixar:</p>";
+      area.appendChild(link);
       const total=Object.values(backup.tables).reduce((sum,items)=>sum+items.length,0);
-      message("Backup gerado: "+total+" registros em "+tables.length+" tabelas. Guarde o arquivo em local privado.");
+      message("Backup gerado: "+total+" registros em "+tables.length+" tabelas. O arquivo está pronto para baixar.");
     } catch(error) {
       message("Backup incompleto. Nenhum arquivo foi baixado. "+error.message,true);
     } finally {
@@ -274,7 +278,12 @@
   });
   $("logoutButton").addEventListener("click",async()=>{await db.auth.signOut();$("dashboard").hidden=true;$("loginPanel").hidden=false;$("password").value="";});
   $("refreshButton").addEventListener("click",load);
-  $("exportBackupButton").addEventListener("click",exportHydraBackup);
+  document.addEventListener("click",ev=>{
+    const button=ev.target.closest("#exportBackupButton");
+    if(!button) return;
+    ev.preventDefault();
+    exportHydraBackup();
+  });
   const pushButton=$("enablePushButton");
   if(pushButton) {
     window.OneSignalDeferred=window.OneSignalDeferred||[];
