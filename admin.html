@@ -5,6 +5,34 @@
 <meta name="theme-color" content="#090909"><title>Painel administrativo | HYDRA 7</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="f7-improvements.css?v=hydra7-campeonatos-20261219">
+<script>
+(function(){
+  function show(msg){
+    var el=document.getElementById("loginMessage");
+    if(el){el.textContent=msg;el.classList.add("error");}
+  }
+  window.addEventListener("error",function(e){
+    show("ERRO DE JAVASCRIPT: "+(e.message||"arquivo não carregou")+" ("+(e.filename||"sem arquivo")+":"+e.lineno+")");
+  });
+  window.addEventListener("unhandledrejection",function(e){
+    var reason=e.reason;
+    show("ERRO AO INICIAR O PAINEL: "+(reason&&reason.message?reason.message:String(reason||"falha desconhecida")));
+  });
+  window.addEventListener("load",function(){
+    if(!window.supabase) show("DIAGNÓSTICO: biblioteca do Supabase não carregou. Verifique conexão/bloqueio do CDN.");
+    else if(!window.F7_SUPABASE_URL||!window.F7_SUPABASE_KEY) show("DIAGNÓSTICO: configuração do Supabase não carregou.");
+    else if(!document.getElementById("loginForm").dataset.loginReady) show("DIAGNÓSTICO: configuração carregou, mas o script admin.js não conectou o formulário.");
+  });
+  document.addEventListener("submit",function(e){
+    if(e.target&&e.target.id==="loginForm"){
+      setTimeout(function(){
+        var el=document.getElementById("loginMessage");
+        if(el&&!el.textContent) show("CLIQUE RECEBIDO, MAS O LOGIN NÃO RESPONDEU. O script admin.js pode não ter iniciado.");
+      },800);
+    }
+  },true);
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="supabase-config.js?v=hydra7-new-project-20261220"></script>
 <script src="admin.js?v=hydra7-new-project-20261220" defer></script>
