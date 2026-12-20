@@ -78,10 +78,27 @@
     }
     if(!confirm(active==="membros"?"Este membro deixará de aparecer no site oficial. Deseja continuar?":"Tem certeza que deseja excluir este registro?")) return;
     if(active==="membros") {
-      const {error}=await db.from("membros_f7").update({ativo:false}).eq("id",id);
-      if(error){setMessage("dashboardMessage",error.message,true);return;}
-      setMessage("dashboardMessage","Membro removido do elenco oficial. A inscrição foi mantida no histórico.");
-      await loadRows();
+      const button=document.querySelector('[data-delete="'+CSS.escape(String(id))+'"]');
+      if(button){button.disabled=true;button.textContent="REMOVENDO...";}
+      setMessage("dashboardMessage","Removendo membro do site...");
+      try {
+        const result=await db.from("membros_f7").update({ativo:false},{count:"exact"}).eq("id",id).eq("ativo",true);
+        if(result.error) {
+          setMessage("dashboardMessage","Falha ao remover membro: "+result.error.message,true);
+          if(button){button.disabled=false;button.textContent="REMOVER DO SITE";}
+          return;
+        }
+        if(result.count===0) {
+          setMessage("dashboardMessage","Nenhum membro foi atualizado. Atualize a lista e tente novamente; se persistir, precisamos revisar a permissão de administrador.",true);
+          if(button){button.disabled=false;button.textContent="REMOVER DO SITE";}
+          return;
+        }
+        setMessage("dashboardMessage","Membro removido do elenco oficial. A inscrição foi mantida no histórico.");
+        await loadRows();
+      } catch(err) {
+        setMessage("dashboardMessage","Erro inesperado ao remover: "+(err?.message||String(err)),true);
+        if(button){button.disabled=false;button.textContent="REMOVER DO SITE";}
+      }
       return;
     }
     if(active==="lines") {
