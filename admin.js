@@ -506,6 +506,7 @@
     $("welcome").textContent="Bem-vindo(a), "+(admin.nome||user.email)+".";
     renderTabs();await loadRows();
   }
+  $("loginForm").dataset.loginReady = "true";
   $("loginForm").addEventListener("submit",async ev=>{
     ev.preventDefault();setMessage("loginMessage","Verificando acesso...");
     const {data,error}=await db.auth.signInWithPassword({email:$("email").value.trim(),password:$("password").value});
