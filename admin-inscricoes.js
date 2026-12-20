@@ -15,6 +15,12 @@
   const selectedIds = new Set();
   const esc = value => String(value ?? "—").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
   const pretty = value => value === true ? "Sim" : value === false ? "Não" : (value ?? "—");
+  const formatSubmittedAt = value => {
+    if (!value) return "Data não registrada";
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return "Data não registrada";
+    return date.toLocaleString("pt-BR", { day:"2-digit", month:"2-digit", year:"numeric", hour:"2-digit", minute:"2-digit", hour12:false });
+  };
   const normalizeSearch = value => String(value ?? "").normalize("NFKC").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
   const roleKey = value => {
     const v=normalizeSearch(value);
@@ -178,7 +184,7 @@
       const whatsappNumber=whatsappDigits ? (whatsappDigits.startsWith("55") ? whatsappDigits : "55"+whatsappDigits) : "";
       const approvalMessage="Olá, "+(r.nick||"jogador")+"! Sua inscrição na HYDRA 7 foi aprovada! Seja bem-vindo(a) à família HYDRA 7. Em breve passaremos as próximas orientações. HONRA. UNIÃO. GUERRA.";
       const whatsappButton=whatsappNumber && normalizedStatus(r.status)==="aprovado" ? '<a class="whatsapp-button" href="https://api.whatsapp.com/send?phone='+whatsappNumber+'&text='+encodeURIComponent(approvalMessage)+'" target="_blank" rel="noopener noreferrer">ENVIAR APROVAÇÃO PELO WHATSAPP</a>' : "";
-      return '<article class="application-card"><div class="application-top"><div>'+(selectionMode?'<label class="application-select"><input type="checkbox" data-select-application="'+esc(r.id)+'" '+(selectedIds.has(String(r.id))?"checked":"")+'><span>SELECIONAR</span></label>':"")+'<p class="public-meta">INSCRIÇÃO #'+esc(r.id)+'</p><h3>'+esc(r.nick)+'</h3>'+(r.nome_completo?'<p class="application-realname">'+esc(r.nome_completo)+'</p>':'')+'<p class="application-status">'+esc(r.status||"Pendente")+'</p></div><div class="row-actions">'+whatsappButton+'<button data-detail="'+i+'">VER DETALHES</button>'+(normalizedStatus(r.status)==="aprovado"||normalizedStatus(r.status)==="reprovado"?'':'<button data-approve="'+esc(r.id)+'">APROVAR</button><button data-reject="'+esc(r.id)+'">REPROVAR</button>')+addButton+'<button class="danger" data-delete="'+esc(r.id)+'">EXCLUIR</button></div></div><div class="application-details" id="details-'+i+'" hidden>'+fields.map(([key,label])=>'<div><b>'+label+'</b><span>'+esc(pretty(r[key]))+'</span></div>').join("")+'</div></article>';
+      return '<article class="application-card"><div class="application-top"><div>'+(selectionMode?'<label class="application-select"><input type="checkbox" data-select-application="'+esc(r.id)+'" '+(selectedIds.has(String(r.id))?"checked":"")+'><span>SELECIONAR</span></label>':"")+'<p class="public-meta">INSCRIÇÃO #'+esc(r.id)+'</p>'+(normalizedStatus(r.status)==="pendente" ? '<p class="application-submitted">ENVIADA EM: '+esc(formatSubmittedAt(r.criado_em))+'</p>' : '')+'<h3>'+esc(r.nick)+'</h3>'+(r.nome_completo?'<p class="application-realname">'+esc(r.nome_completo)+'</p>':'')+'<p class="application-status">'+esc(r.status||"Pendente")+'</p></div><div class="row-actions">'+whatsappButton+'<button data-detail="'+i+'">VER DETALHES</button>'+(normalizedStatus(r.status)==="aprovado"||normalizedStatus(r.status)==="reprovado"?'':'<button data-approve="'+esc(r.id)+'">APROVAR</button><button data-reject="'+esc(r.id)+'">REPROVAR</button>')+addButton+'<button class="danger" data-delete="'+esc(r.id)+'">EXCLUIR</button></div></div><div class="application-details" id="details-'+i+'" hidden>'+fields.map(([key,label])=>'<div><b>'+label+'</b><span>'+esc(pretty(r[key]))+'</span></div>').join("")+'</div></article>';
     }).join("");
     $("applicationSearch").addEventListener("input",e=>{const pos=e.target.selectionStart;searchTerm=e.target.value;render();const next=$("applicationSearch");next.focus();next.setSelectionRange(pos,pos);});
     $("applicationRole").addEventListener("change",e=>{roleFilter=e.target.value;render();});
