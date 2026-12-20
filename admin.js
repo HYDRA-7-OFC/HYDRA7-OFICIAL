@@ -84,7 +84,16 @@
       try {
         const result=await db.from("membros_f7").update({ativo:false},{count:"exact"}).eq("id",id).eq("ativo",true);
         if(result.error) {
-          setMessage("dashboardMessage","Falha ao remover membro: "+result.error.message,true);
+          const [{data:{user:currentUser}},{data:adminRecord}] = await Promise.all([
+            db.auth.getUser(),
+            db.from("admins_f7").select("user_id").maybeSingle()
+          ]);
+          const uid=currentUser?.id||"não identificado";
+          const email=currentUser?.email||"não identificado";
+          const {data:matchingAdmin}=currentUser?.id
+            ? await db.from("admins_f7").select("user_id").eq("user_id",currentUser.id).maybeSingle()
+            : {data:null};
+          setMessage("dashboardMessage","Falha ao remover membro: "+result.error.message+" | Sessão: "+email+" | UID: "+uid+" | Admin reconhecido: "+(matchingAdmin?"SIM":"NÃO"),true);
           if(button){button.disabled=false;button.textContent="REMOVER DO SITE";}
           return;
         }
