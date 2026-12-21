@@ -119,13 +119,28 @@
         }).join("");
       }
     }
-    const {data:champ,error:champError}=await db.from("campeonatos_f7").select("nome,colocacao,descricao,data_inicio,data_fim,imagem_modelo_chaveamento_url,imagem_chaveamento_url,imagem_semifinal_url,imagem_final_url,imagem_campeao_url").order("data_inicio",{ascending:false}).limit(20);
+    const {data:champ,error:champError}=await db.from("campeonatos_f7").select("id,nome,colocacao,descricao,data_inicio,data_fim,imagem_modelo_chaveamento_url,chaveamento_layout,imagem_chaveamento_url,imagem_semifinal_url,imagem_final_url,imagem_campeao_url").order("data_inicio",{ascending:false}).limit(20);
     if(champError){empty("publicChampionships","CAMPEONATOS","Não foi possível carregar os campeonatos.");return;}
     if(!champ?.length){empty("publicChampionships","CAMPEONATOS","As campanhas da HYDRA 7 aparecerão aqui.");return;}
+    const [{data:bracketMatches,error:bracketError},{data:bracketLines,error:bracketLinesError}]=await Promise.all([
+      db.from("campeonato_partidas_f7").select("*").in("campeonato_id",champ.map(c=>c.id)),
+      db.from("lines_f7").select("id,nome,logo_url")
+    ]);
+    const bracketMatchesSafe=bracketError?[]:(bracketMatches||[]);
+    const bracketLinesSafe=bracketLinesError?[]:(bracketLines||[]);
     $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>{
       const stages=[["ARTE BASE DO CHAVEAMENTO",c.imagem_modelo_chaveamento_url],["CHAVEAMENTO",c.imagem_chaveamento_url],["SEMIFINAL",c.imagem_semifinal_url],["FINAL",c.imagem_final_url],["CAMPEÃO",c.imagem_campeao_url]];
       const gallery=stages.filter(x=>x[1]).map(x=>'<figure class="public-champ-image"><img src="'+esc(x[1])+'" alt="'+x[0]+' - '+esc(c.nome)+'" loading="lazy"><figcaption>'+x[0]+'</figcaption></figure>').join("");
-      return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),gallery?'<div class="public-champ-gallery">'+gallery+'</div>':"");
+      const matches=bracketMatchesSafe.filter(m=>String(m.campeonato_id)===String(c.id));
+      const linesById=id=>bracketLinesSafe.find(l=>String(l.id)===String(id));
+      const overlays=matches.map(m=>Object.entries(c.chaveamento_layout?.[String(m.id)]||{}).map(([field,pos])=>{
+        const line=field==="logo_a"?linesById(m.line_a_id):field==="logo_b"?linesById(m.line_b_id):null;
+        const isLogo=field==="logo_a"||field==="logo_b";
+        const content=isLogo?(line?.logo_url?'<img src="'+esc(line.logo_url)+'" alt="'+esc(line.nome)+'" loading="lazy">':'<span>'+esc((line?.nome||"").slice(0,3))+'</span>'):'<strong>'+esc(field==="score_a"?(m.pontos_a??"—"):(m.pontos_b??"—"))+'</strong>';
+        return '<span class="public-bracket-overlay '+(isLogo?"logo":"score")+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'</span>';
+      }).join("")).join("");
+      const liveBracket=c.imagem_modelo_chaveamento_url?'<figure class="public-champ-image public-bracket-live"><div class="public-bracket-stage"><img src="'+esc(c.imagem_modelo_chaveamento_url)+'" alt="Chaveamento '+esc(c.nome)+'" loading="lazy">'+overlays+'</div><figcaption>CHAVEAMENTO ATUALIZADO</figcaption></figure>':"";
+      return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),liveBracket+(gallery?'<div class="public-champ-gallery">'+gallery+'</div>':""));
     }).join("");
   }
   async function loadNews(){
