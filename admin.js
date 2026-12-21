@@ -598,9 +598,50 @@
           marker.innerHTML=content+'<small>'+escapeHtml(pos.label||((match?.fase||"PARTIDA")+" · "+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")))+'</small>';
           layoutStage.appendChild(marker);
         };
+        let activeBracketDrag=null;
+        const getStagePoint=event=>{
+          const image=layoutStage.querySelector(":scope > img"),rect=image.getBoundingClientRect();
+          return {
+            x:Number(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100)).toFixed(2)),
+            y:Number(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)).toFixed(2))
+          };
+        };
+        layoutStage.addEventListener("pointerdown",event=>{
+          const marker=event.target.closest('[data-layout-marker].logo');
+          if(!marker)return;
+          event.preventDefault();
+          const point=getStagePoint(event);
+          activeBracketDrag={marker,matchId:marker.dataset.matchId,field:marker.dataset.layoutField,startX:event.clientX,startY:event.clientY,moved:false};
+          marker.setPointerCapture?.(event.pointerId);
+          marker.classList.add("dragging");
+        });
+        layoutStage.addEventListener("pointermove",event=>{
+          if(!activeBracketDrag)return;
+          const point=getStagePoint(event);
+          if(Math.abs(event.clientX-activeBracketDrag.startX)+Math.abs(event.clientY-activeBracketDrag.startY)>2)activeBracketDrag.moved=true;
+          activeBracketDrag.marker.style.left=point.x+"%";
+          activeBracketDrag.marker.style.top=point.y+"%";
+        });
+        const finishBracketDrag=async event=>{
+          if(!activeBracketDrag)return;
+          const drag=activeBracketDrag;activeBracketDrag=null;
+          drag.marker.classList.remove("dragging");
+          if(!drag.moved)return;
+          const point=getStagePoint(event);
+          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));
+          if(!next[drag.matchId])next[drag.matchId]={};
+          const previous=next[drag.matchId][drag.field]||{};
+          next[drag.matchId][drag.field]={...previous,...point};
+          if(!await persistLayout(next)){
+            drag.marker.style.left=(Number(previous.x)||0)+"%";
+            drag.marker.style.top=(Number(previous.y)||0)+"%";
+          }
+        };
+        layoutStage.addEventListener("pointerup",finishBracketDrag);
+        layoutStage.addEventListener("pointercancel",finishBracketDrag);
         layoutStage.addEventListener("click",async event=>{
           if(event.target.closest("[data-layout-marker]"))return;
-          const image=layoutStage.querySelector(":scope > img"),rect=image.getBoundingClientRect();
+          const rect=layoutStage.querySelector(":scope > img").getBoundingClientRect();
           const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
           if(!matchId){setMessage("dashboardMessage","Cadastre uma partida antes de posicionar elementos.",true);return;}
           const x=Number(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100)).toFixed(2));
