@@ -137,7 +137,7 @@
         const line=field==="logo_a"?linesById(m.line_a_id):field==="logo_b"?linesById(m.line_b_id):null;
         const isLogo=field==="logo_a"||field==="logo_b";
         const content=isLogo?(line?.logo_url?'<img src="'+esc(line.logo_url)+'" alt="'+esc(line.nome)+'" loading="lazy">':'<span>'+esc((line?.nome||"").slice(0,3))+'</span>'):'<strong>'+esc(field==="score_a"?(m.pontos_a??"—"):(m.pontos_b??"—"))+'</strong>';
-        return '<span class="public-bracket-overlay '+(isLogo?"logo":"score")+'" title="'+esc(pos.label||"")+'" aria-label="'+esc(pos.label||"Espaço do chaveamento")+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'</span>';
+        return '<span class="public-bracket-overlay '+(isLogo?"logo":"score")+'" title="'+esc(pos.label||"")+'" aria-label="'+esc(pos.label||"Espaço do chaveamento")+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%;--slot-size:'+Math.max(4,Math.min(25,Number(pos.size)||12))+'%">'+content+'</span>';
       }).join("")).join("");
       const liveBracket=c.imagem_modelo_chaveamento_url?'<figure class="public-champ-image public-bracket-live"><div class="public-bracket-stage"><img src="'+esc(c.imagem_modelo_chaveamento_url)+'" alt="Chaveamento '+esc(c.nome)+'" loading="lazy">'+overlays+'</div><figcaption>CHAVEAMENTO ATUALIZADO</figcaption></figure>':"";
       return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),liveBracket+(gallery?'<div class="public-champ-gallery">'+gallery+'</div>':""));
