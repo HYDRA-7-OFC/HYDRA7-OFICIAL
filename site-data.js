@@ -46,7 +46,7 @@
     render();
   }
   async function loadLines(){
-    const {data:lines,error}=await db.from("lines_f7").select("id,nome,descricao,ativa").eq("ativa",true).limit(50);
+    const {data:lines,error}=await db.from("lines_f7").select("id,nome,descricao,ativa,logo_url").eq("ativa",true).limit(50);
     if(error){empty("publicLines","LINES INDISPONÍVEIS","Não foi possível carregar as Lines: "+error.message);return;}
     if(!lines?.length){empty("publicLines","LINES EM ORGANIZAÇÃO","As formações da HYDRA 7 serão apresentadas aqui.");return;}
     const [{data:links,error:linksError},{data:members,error:membersError}]=await Promise.all([
@@ -70,7 +70,7 @@
         ? '<div class="public-line-roster">'+roster.map(player=>'<div class="public-line-player"><span>'+esc(player.name)+'</span><div class="public-line-player-info">'+(player.role?'<strong>'+esc(player.role)+'</strong>':'<strong>FUNÇÃO NÃO DEFINIDA</strong>')+(player.target!==null?'<small>Meta: '+player.target+' pts</small>':'<small class="target-pending">Meta pendente</small>')+'</div></div>').join("")+'</div>'
         : '<p class="public-line-empty">Line em formação</p>';
       const targetHtml=allTargetsKnown?'<p class="public-line-target">META TOTAL DA LINE <strong>'+lineTarget+' PONTOS</strong></p>':'<p class="public-line-target target-pending">META DA LINE PENDENTE: confira as funções dos integrantes.</p>';
-      return '<article class="public-card public-line-card"><div class="public-card-mark">HYDRA 7</div><h3>'+esc(line.nome)+'</h3>'+rosterHtml+targetHtml+(line.descricao?'<p>'+esc(line.descricao)+'</p>':'')+'</article>';
+      return '<article class="public-card public-line-card"><div class="public-card-mark">HYDRA 7</div>'+(line.logo_url?'<img class="public-line-logo" src="'+esc(line.logo_url)+'" alt="Logo '+esc(line.nome)+'" loading="lazy">':'')+'<h3>'+esc(line.nome)+'</h3>'+rosterHtml+targetHtml+(line.descricao?'<p>'+esc(line.descricao)+'</p>':'')+'</article>';
     }).join("");
     $("publicLines").innerHTML=html;
   }
@@ -123,7 +123,7 @@
     if(champError){empty("publicChampionships","CAMPEONATOS","Não foi possível carregar os campeonatos.");return;}
     if(!champ?.length){empty("publicChampionships","CAMPEONATOS","As campanhas da HYDRA 7 aparecerão aqui.");return;}
     $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>{
-      const stages=[["CHAVEAMENTO",c.imagem_chaveamento_url],["SEMIFINAL",c.imagem_semifinal_url],["FINAL",c.imagem_final_url],["CAMPEÃO",c.imagem_campeao_url]];
+      const stages=[["ARTE BASE DO CHAVEAMENTO",c.imagem_modelo_chaveamento_url],["CHAVEAMENTO",c.imagem_chaveamento_url],["SEMIFINAL",c.imagem_semifinal_url],["FINAL",c.imagem_final_url],["CAMPEÃO",c.imagem_campeao_url]];
       const gallery=stages.filter(x=>x[1]).map(x=>'<figure class="public-champ-image"><img src="'+esc(x[1])+'" alt="'+x[0]+' - '+esc(c.nome)+'" loading="lazy"><figcaption>'+x[0]+'</figcaption></figure>').join("");
       return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),gallery?'<div class="public-champ-gallery">'+gallery+'</div>':"");
     }).join("");
