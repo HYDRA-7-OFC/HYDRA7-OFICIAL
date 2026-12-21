@@ -488,7 +488,7 @@
     $("tableWrap").innerHTML='<p class="admin-loading">Carregando campeonatos...</p>';
     const [{data:events,error},{data:lines,lineError}]=await Promise.all([
       db.from("campeonatos_f7").select("*").order("data_inicio",{ascending:false}).limit(100),
-      db.from("lines_f7").select("id,nome").order("nome")
+      db.from("lines_f7").select("id,nome,logo_url").order("nome")
     ]);
     if(error||lineError){$("tableWrap").innerHTML='<p class="admin-error">Erro ao carregar: '+escapeHtml(error?.message||lineError?.message)+'</p>';return;}
     const allLines=lines||[];
@@ -561,7 +561,36 @@
       const matchWrap=$("champMatches-"+ev.id);
       if(me){matchWrap.innerHTML='<p class="admin-error">'+escapeHtml(me.message)+'</p>';continue;}
       const participantOpts=(parts||[]).map(p=>{const l=allLines.find(x=>String(x.id)===String(p.line_id));return l?'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>':"";}).join("");
-      matchWrap.innerHTML='<h4>PARTIDAS / CHAVEAMENTO</h4><form class="champ-match-form" data-match-form="'+ev.id+'"><label class="field"><span>FASE</span><input name="fase" required placeholder="Oitavas, semifinal, final..."></label><label class="field"><span>LINE A</span><select name="line_a" required><option value="">Selecione</option>'+participantOpts+'</select></label><label class="field"><span>PONTOS A</span><input name="score_a" type="number" min="0" required></label><label class="field"><span>LINE B</span><select name="line_b" required><option value="">Selecione</option>'+participantOpts+'</select></label><label class="field"><span>PONTOS B</span><input name="score_b" type="number" min="0" required></label><button class="button button-red" type="submit">REGISTRAR PARTIDA</button></form><div class="champ-match-list">'+(matches||[]).map(m=>'<div class="champ-match-row"><strong>'+escapeHtml(m.fase)+'</strong><span>'+escapeHtml(allLines.find(l=>String(l.id)===String(m.line_a_id))?.nome||"A definir")+' '+escapeHtml(m.pontos_a??"—")+' × '+escapeHtml(m.pontos_b??"—")+' '+escapeHtml(allLines.find(l=>String(l.id)===String(m.line_b_id))?.nome||"A definir")+'</span>'+(m.vencedor_line_id?'<small>Vencedora: '+escapeHtml(allLines.find(l=>String(l.id)===String(m.vencedor_line_id))?.nome||"Line")+'</small>':"")+'</div>').join("")+'</div>';
+      const bracketLayout=ev.chaveamento_layout||{};
+      const bracketMarkers=(matches||[]).map(m=>Object.entries(bracketLayout[String(m.id)]||{}).map(([field,pos])=>{
+        const lineId=field==="logo_a"?m.line_a_id:field==="logo_b"?m.line_b_id:null;
+        const line=allLines.find(l=>String(l.id)===String(lineId));
+        const content=field==="logo_a"||field==="logo_b"?(line?.logo_url?'<img src="'+escapeHtml(line.logo_url)+'" alt="">':'<b>'+escapeHtml((line?.nome||"?").slice(0,3))+'</b>'):'<b>'+escapeHtml(field==="score_a"?(m.pontos_a??"—"):(m.pontos_b??"—"))+'</b>';
+        return '<span class="bracket-layout-marker '+(field.startsWith("logo")?"logo":"score")+'" data-layout-marker style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'<small>'+escapeHtml(m.fase)+' · '+(field==="logo_a"?"A":field==="logo_b"?"B":field==="score_a"?"P.A":"P.B")+'</small></span>';
+      }).join("")).join("");
+      const matchOptions=(matches||[]).map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.fase)+' · Jogo '+escapeHtml(m.numero)+'</option>').join("");
+      const layoutEditor=ev.imagem_modelo_chaveamento_url?'<section class="bracket-layout-editor"><h4>POSICIONAR LOGOS E PLACARES NA ARTE</h4><p>Escolha a partida e o elemento. Depois toque no ponto da arte onde ele deve aparecer. Você pode reposicionar quantas vezes precisar.</p><div class="bracket-layout-controls"><label class="field"><span>PARTIDA</span><select id="bracketMatch-'+ev.id+'">'+matchOptions+'</select></label><label class="field"><span>ELEMENTO</span><select id="bracketField-'+ev.id+'"><option value="logo_a">Logo da Line A</option><option value="score_a">Placar A</option><option value="logo_b">Logo da Line B</option><option value="score_b">Placar B</option></select></label></div><div class="bracket-layout-stage" data-bracket-stage><img src="'+escapeHtml(ev.imagem_modelo_chaveamento_url)+'" alt="Modelo do chaveamento">'+bracketMarkers+'</div><small class="bracket-layout-hint">Toque na arte para marcar ou alterar a posição selecionada.</small><button type="button" class="button button-outline" data-clear-layout>REMOVER POSIÇÃO SELECIONADA</button></section>':'<p class="bracket-layout-hint">Envie primeiro a arte base do chaveamento para configurar onde aparecem as logos e os placares.</p>';
+      matchWrap.innerHTML='<h4>PARTIDAS / CHAVEAMENTO</h4><form class="champ-match-form" data-match-form="'+ev.id+'"><label class="field"><span>FASE</span><input name="fase" required placeholder="Oitavas, semifinal, final..."></label><label class="field"><span>LINE A</span><select name="line_a" required><option value="">Selecione</option>'+participantOpts+'</select></label><label class="field"><span>PONTOS A</span><input name="score_a" type="number" min="0" required></label><label class="field"><span>LINE B</span><select name="line_b" required><option value="">Selecione</option>'+participantOpts+'</select></label><label class="field"><span>PONTOS B</span><input name="score_b" type="number" min="0" required></label><button class="button button-red" type="submit">REGISTRAR PARTIDA</button></form><div class="champ-match-list">'+(matches||[]).map(m=>'<div class="champ-match-row"><strong>'+escapeHtml(m.fase)+' · Jogo '+escapeHtml(m.numero)+'</strong><span>'+escapeHtml(allLines.find(l=>String(l.id)===String(m.line_a_id))?.nome||"A definir")+' '+escapeHtml(m.pontos_a??"—")+' × '+escapeHtml(m.pontos_b??"—")+' '+escapeHtml(allLines.find(l=>String(l.id)===String(m.line_b_id))?.nome||"A definir")+'</span>'+(m.vencedor_line_id?'<small>Vencedora: '+escapeHtml(allLines.find(l=>String(l.id)===String(m.vencedor_line_id))?.nome||"Line")+'</small>':"")+'</div>').join("")+'</div>'+layoutEditor;
+      const layoutStage=matchWrap.querySelector("[data-bracket-stage]");
+      if(layoutStage){
+        const saveLayout=async(nextLayout)=>{
+          const {error}=await db.from("campeonatos_f7").update({chaveamento_layout:nextLayout}).eq("id",ev.id);
+          if(error){setMessage("dashboardMessage","Não foi possível salvar as posições: "+error.message,true);return false;}
+          ev.chaveamento_layout=nextLayout;setMessage("dashboardMessage","Posição salva na arte.");await renderChampionshipManager();return true;
+        };
+        layoutStage.addEventListener("click",async event=>{
+          if(event.target.closest("[data-layout-marker]"))return;
+          const rect=layoutStage.getBoundingClientRect(),matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
+          if(!matchId){setMessage("dashboardMessage","Cadastre uma partida antes de posicionar elementos.",true);return;}
+          const x=Number(((event.clientX-rect.left)/rect.width*100).toFixed(2)),y=Number(((event.clientY-rect.top)/rect.height*100).toFixed(2));
+          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(!next[matchId])next[matchId]={};next[matchId][field]={x,y};await saveLayout(next);
+        });
+        matchWrap.querySelector("[data-clear-layout]")?.addEventListener("click",async()=>{
+          const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
+          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(next[matchId]){delete next[matchId][field];if(!Object.keys(next[matchId]).length)delete next[matchId];}
+          await saveLayout(next);
+        });
+      }
       matchWrap.querySelector("form").addEventListener("submit",async e=>{e.preventDefault();const f=new FormData(e.currentTarget),a=f.get("line_a"),b=f.get("line_b"),sa=Number(f.get("score_a")),sb=Number(f.get("score_b"));if(a===b){setMessage("dashboardMessage","Uma Line não pode jogar contra ela mesma.",true);return;}if(sa===sb){setMessage("dashboardMessage","Empate: registre o desempate antes de salvar o vencedor.",true);return;}const winner=sa>sb?a:b;const {error}=await db.from("campeonato_partidas_f7").insert({campeonato_id:ev.id,fase:f.get("fase"),line_a_id:a,line_b_id:b,pontos_a:sa,pontos_b:sb,vencedor_line_id:winner,status:"finalizada"});if(error){setMessage("dashboardMessage",error.message,true);return;}setMessage("dashboardMessage","Partida registrada. Vencedora: "+(allLines.find(l=>String(l.id)===String(winner))?.nome||"Line")+".");renderChampionshipManager();});
     }
   }
