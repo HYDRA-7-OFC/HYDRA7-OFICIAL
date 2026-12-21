@@ -483,3 +483,20 @@
 .admin-line-logo-upload input{max-width:100%}
 .public-line-logo{display:block;width:90px;height:90px;margin:12px auto;object-fit:contain}
 @media(max-width:650px){.champ-template-manager{grid-template-columns:1fr}.champ-template-upload img{max-height:180px}}
+
+
+/* Editor de posicionamento do chaveamento personalizado */
+.bracket-layout-editor{margin:18px 0;padding:16px;background:#0c0e14;border:1px solid #353b49;border-radius:12px}
+.bracket-layout-editor h4{margin:0 0 7px;color:#fff;font-size:13px;letter-spacing:1px}
+.bracket-layout-editor>p,.bracket-layout-hint{display:block;color:#aeb5c2;font-size:11px;line-height:1.5;margin:6px 0 12px}
+.bracket-layout-controls{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.bracket-layout-stage,.public-bracket-stage{position:relative;width:100%;line-height:0;overflow:hidden;background:#08090d;border-radius:8px;cursor:crosshair}
+.bracket-layout-stage>img,.public-bracket-stage>img{display:block;width:100%;height:auto}
+.bracket-layout-marker,.public-bracket-overlay{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center;z-index:2;line-height:1;background:rgba(5,7,12,.86);border:1px solid #e4bd62;border-radius:5px;color:#fff;min-width:28px;min-height:22px;padding:2px 4px;box-shadow:0 1px 6px #000}
+.bracket-layout-marker.logo,.public-bracket-overlay.logo{width:8%;height:9%;padding:2px}
+.bracket-layout-marker.logo img,.public-bracket-overlay.logo img{width:100%;height:100%;object-fit:contain}
+.bracket-layout-marker.score,.public-bracket-overlay.score{min-width:4%;font-size:clamp(10px,1.5vw,18px);font-weight:900}
+.bracket-layout-marker small{position:absolute;top:100%;left:50%;transform:translateX(-50%);white-space:nowrap;background:#111722;color:#f1d18a;font-size:8px;padding:2px 4px;border-radius:3px;line-height:1.2}
+.public-bracket-live{width:100%}
+.public-bracket-live figcaption{padding:7px;color:#e6c16b;font-size:10px;letter-spacing:1px}
+@media(max-width:650px){.bracket-layout-controls{grid-template-columns:1fr}.bracket-layout-marker.logo,.public-bracket-overlay.logo{width:10%;height:11%}}
