@@ -119,7 +119,7 @@
         }).join("");
       }
     }
-    const {data:champ,error:champError}=await db.from("campeonatos_f7").select("nome,colocacao,descricao,data_inicio,data_fim,imagem_chaveamento_url,imagem_semifinal_url,imagem_final_url,imagem_campeao_url").order("data_inicio",{ascending:false}).limit(20);
+    const {data:champ,error:champError}=await db.from("campeonatos_f7").select("nome,colocacao,descricao,data_inicio,data_fim,imagem_modelo_chaveamento_url,imagem_chaveamento_url,imagem_semifinal_url,imagem_final_url,imagem_campeao_url").order("data_inicio",{ascending:false}).limit(20);
     if(champError){empty("publicChampionships","CAMPEONATOS","Não foi possível carregar os campeonatos.");return;}
     if(!champ?.length){empty("publicChampionships","CAMPEONATOS","As campanhas da HYDRA 7 aparecerão aqui.");return;}
     $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>{
