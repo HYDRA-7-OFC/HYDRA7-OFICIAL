@@ -500,3 +500,10 @@
 .public-bracket-live{width:100%}
 .public-bracket-live figcaption{padding:7px;color:#e6c16b;font-size:10px;letter-spacing:1px}
 @media(max-width:650px){.bracket-layout-controls{grid-template-columns:1fr}.bracket-layout-marker.logo,.public-bracket-overlay.logo{width:10%;height:11%}}
+
+.bracket-layout-marker,.public-bracket-overlay{pointer-events:none}
+.champ-match-route{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;margin:10px 0;padding:10px;background:#11151e;border-radius:8px}
+.champ-result-inline{display:flex;gap:8px;align-items:end;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid #303644}
+.champ-result-inline .field{flex:1;min-width:100px}
+.champ-result-inline button{align-self:end}
+@media(max-width:650px){.champ-match-route{grid-template-columns:1fr}.champ-result-inline{display:grid;grid-template-columns:1fr 1fr}.champ-result-inline button{grid-column:1/-1}}
