@@ -585,7 +585,6 @@
           ev.chaveamento_layout=nextLayout;setMessage("dashboardMessage","Posição salva na arte.");await renderChampionshipManager();return true;
         };
         layoutStage.addEventListener("click",async event=>{
-          if(event.target.closest("[data-layout-marker]"))return;
           const rect=layoutStage.getBoundingClientRect(),matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
           if(!matchId){setMessage("dashboardMessage","Cadastre uma partida antes de posicionar elementos.",true);return;}
           const x=Number(((event.clientX-rect.left)/rect.width*100).toFixed(2)),y=Number(((event.clientY-rect.top)/rect.height*100).toFixed(2));
