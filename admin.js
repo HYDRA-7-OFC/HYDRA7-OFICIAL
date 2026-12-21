@@ -595,7 +595,7 @@
           marker.className="bracket-layout-marker "+(isLogo?"logo":"score");
           marker.dataset.layoutMarker="";marker.dataset.matchId=String(matchId);marker.dataset.layoutField=field;
           marker.style.left=pos.x+"%";marker.style.top=pos.y+"%";if(isLogo)marker.style.setProperty("--slot-size",Math.max(4,Math.min(25,Number(pos.size)||12))+"%");
-          marker.innerHTML=content+'<small>'+escapeHtml(pos.label||((match?.fase||"PARTIDA")+" · "+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")))+'</small>';
+          marker.innerHTML=content+(isLogo?"":'<small>'+escapeHtml((match?.fase||"PARTIDA")+" · "+(field==="score_a"?"PLACAR A":"PLACAR B"))+'</small>');
           layoutStage.appendChild(marker);
         };
         let activeBracketDrag=null;
