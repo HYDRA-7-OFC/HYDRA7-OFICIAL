@@ -466,3 +466,20 @@
 .public-champ-image img{display:block;width:100%;max-height:280px;object-fit:contain;border-radius:6px;background:#050505}
 .public-champ-image figcaption{padding:8px 2px 2px;text-align:center;color:#e4baba;font-size:.72rem;font-weight:800;letter-spacing:.1em}
 @media(max-width:520px){.champ-image-grid,.public-champ-gallery{grid-template-columns:1fr}.champ-image-upload img,.champ-image-empty{height:180px}}
+
+
+/* Upload da arte-base personalizada e logos das Lines */
+.champ-template-manager{display:grid;grid-template-columns:minmax(0,1fr) minmax(220px,360px);gap:18px;align-items:center;margin:18px 0;padding:18px;background:#101219;border:1px solid #343946;border-radius:12px}
+.champ-template-manager h4{margin:0 0 8px;color:#fff;font-size:13px;letter-spacing:1px}
+.champ-template-manager p{margin:0;color:#aeb4c1;font-size:12px;line-height:1.5}
+.champ-template-upload{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;padding:12px;background:#090b10;border:1px dashed #555d6d;border-radius:10px;cursor:pointer;text-align:center}
+.champ-template-upload img{display:block;width:100%;max-height:230px;object-fit:contain;border-radius:7px}
+.champ-template-upload input,.admin-line-logo-upload input{width:100%;font-size:11px;color:#c9ced8}
+.champ-template-upload small,.admin-line-logo-upload small{color:#ff929b;font-size:10px}
+.admin-line-logo-upload{display:flex;flex-direction:column;align-items:flex-start;gap:8px;margin:14px 0;padding:12px;background:#0d0f15;border:1px solid #303542;border-radius:9px}
+.admin-line-logo-upload>span:first-child{color:#ff858e;font-size:9px;font-weight:900;letter-spacing:1px}
+.admin-line-logo-upload img{width:90px;height:90px;object-fit:contain;background:#08090d;border-radius:8px;padding:5px}
+.admin-line-logo-empty{display:grid;place-items:center;width:90px;height:90px;background:#08090d;border:1px dashed #454b58;border-radius:8px;color:#ff858e;font-size:12px}
+.admin-line-logo-upload input{max-width:100%}
+.public-line-logo{display:block;width:90px;height:90px;margin:12px auto;object-fit:contain}
+@media(max-width:650px){.champ-template-manager{grid-template-columns:1fr}.champ-template-upload img{max-height:180px}}
