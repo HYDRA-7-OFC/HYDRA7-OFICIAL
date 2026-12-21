@@ -119,10 +119,14 @@
         }).join("");
       }
     }
-    const {data:champ,error:champError}=await db.from("campeonatos_f7").select("nome,colocacao,descricao,data_inicio,data_fim").order("data_inicio",{ascending:false}).limit(20);
+    const {data:champ,error:champError}=await db.from("campeonatos_f7").select("nome,colocacao,descricao,data_inicio,data_fim,imagem_chaveamento_url,imagem_semifinal_url,imagem_final_url,imagem_campeao_url").order("data_inicio",{ascending:false}).limit(20);
     if(champError){empty("publicChampionships","CAMPEONATOS","Não foi possível carregar os campeonatos.");return;}
     if(!champ?.length){empty("publicChampionships","CAMPEONATOS","As campanhas da HYDRA 7 aparecerão aqui.");return;}
-    $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "))).join("");
+    $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>{
+      const stages=[["CHAVEAMENTO",c.imagem_chaveamento_url],["SEMIFINAL",c.imagem_semifinal_url],["FINAL",c.imagem_final_url],["CAMPEÃO",c.imagem_campeao_url]];
+      const gallery=stages.filter(x=>x[1]).map(x=>'<figure class="public-champ-image"><img src="'+esc(x[1])+'" alt="'+x[0]+' - '+esc(c.nome)+'" loading="lazy"><figcaption>'+x[0]+'</figcaption></figure>').join("");
+      return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),gallery?'<div class="public-champ-gallery">'+gallery+'</div>':"");
+    }).join("");
   }
   async function loadNews(){
     const {data,error}=await db.from("noticias_f7").select("id,titulo,imagem_url,criado_em").eq("publicado",true).order("criado_em",{ascending:false}).limit(30);
