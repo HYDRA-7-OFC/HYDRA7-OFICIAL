@@ -535,3 +535,83 @@
 .bracket-layout-stage .bracket-layout-marker.logo{pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
 .bracket-layout-stage .bracket-layout-marker.logo.dragging{cursor:grabbing;z-index:20;box-shadow:0 0 0 3px rgba(245,215,125,.35),0 8px 22px rgba(0,0,0,.8)}
 .bracket-layout-stage .bracket-layout-marker.logo img{pointer-events:none}
+
+
+/* Organização das etapas e correção dos filtros do painel de campeonatos */
+.champ-match-row[hidden],
+.champ-match-form[hidden],
+.champ-match-list[hidden],
+.champ-participants[hidden],
+.champ-place-list[hidden] { display: none !important; }
+.champ-phase-filters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0;
+}
+.champ-phase-filters button {
+  min-width: 0;
+  padding: 11px 8px;
+  border: 1px solid #454545;
+  border-radius: 9px;
+  background: #111;
+  color: #ddd;
+  font-size: .72rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.champ-phase-filters button.active {
+  border-color: #bd3434;
+  background: #351313;
+  color: #fff;
+}
+.champ-phase-content { min-width: 0; }
+.champ-match-form {
+  grid-template-columns: minmax(90px, .7fr) minmax(140px, 1fr) minmax(140px, 1fr) auto;
+  padding: 14px;
+  border: 1px solid #343434;
+  border-radius: 11px;
+  background: #0b0b0b;
+}
+.champ-match-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+.champ-match-row > strong { color: #f0caca; font-size: .82rem; }
+.champ-match-row > span { grid-column: 1 / -1; overflow-wrap: anywhere; color: #eee; }
+.champ-match-route {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  grid-column: 1 / -1;
+  min-width: 0;
+}
+.champ-match-route .field,
+.champ-result-inline .field { min-width: 0; margin: 0; }
+.champ-match-route select,
+.champ-result-inline input { width: 100%; min-width: 0; }
+.champ-result-inline {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) auto;
+  align-items: end;
+  gap: 10px;
+  grid-column: 1 / -1;
+  min-width: 0;
+  margin: 0;
+  padding-top: 10px;
+  border-top: 1px solid #303030;
+}
+.champ-match-help { color: #aaa; font-size: .82rem; line-height: 1.5; }
+@media (max-width: 650px) {
+  .champ-phase-filters { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .champ-match-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .champ-match-route,
+  .champ-result-inline { grid-template-columns: minmax(0, 1fr); }
+  .champ-match-route > button,
+  .champ-result-inline > button { width: 100%; }
+}
