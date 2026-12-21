@@ -615,7 +615,7 @@
       const phaseRank=value=>{const v=String(value||"").normalize("NFD").replace(/[\\u0300-\\u036f]/g,"").toLowerCase();return v.includes("quart")?1:v.includes("semi")?2:v==="final"||v.includes("final")?3:4;};
       const orderedMatches=[...(matches||[])].sort((a,b)=>phaseRank(a.fase)-phaseRank(b.fase)||Number(a.numero||0)-Number(b.numero||0));
       const matchOptions=orderedMatches.map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.fase)+' · Jogo '+escapeHtml(m.numero)+'</option>').join("");
-      const layoutEditor=ev.imagem_modelo_chaveamento_url?'<section class="bracket-layout-editor"><h4>POSICIONAR LOGOS E PLACARES NA ARTE</h4><p>Escolha a partida e o elemento. Depois toque no ponto da arte onde ele deve aparecer. Você pode reposicionar quantas vezes precisar.</p><div class="bracket-layout-controls"><label class="field"><span>PARTIDA</span><select id="bracketMatch-'+ev.id+'">'+matchOptions+'</select></label><label class="field"><span>ELEMENTO</span><select id="bracketField-'+ev.id+'"><option value="logo_a">Logo da Line A</option><option value="score_a">Placar A</option><option value="logo_b">Logo da Line B</option><option value="score_b">Placar B</option><option value="champion_logo">Logo do campeão (vencedor da partida final)</option></select></label><label class="field"><span>TAMANHO DA LOGO (%)</span><input id="bracketSlotSize-'+ev.id+'" type="number" min="4" max="25" step="1" value="12"></label></div><div class="bracket-layout-stage" data-bracket-stage><img src="'+escapeHtml(ev.imagem_modelo_chaveamento_url)+'" alt="Modelo do chaveamento">'+bracketMarkers+'</div><small class="bracket-layout-hint">Toque na arte para marcar ou alterar a posição selecionada.</small><button type="button" class="button button-outline" data-clear-layout>REMOVER POSIÇÃO SELECIONADA</button></section>':'<p class="bracket-layout-hint">Envie primeiro a arte base do chaveamento para configurar onde aparecem as logos e os placares.</p>';
+      const layoutEditor=ev.imagem_modelo_chaveamento_url?'<section class="bracket-layout-editor"><h4>POSICIONAR LOGOS E PLACARES NA ARTE</h4><p>Escolha a partida e o elemento. Depois toque no ponto da arte onde ele deve aparecer. Você pode reposicionar quantas vezes precisar.</p><div class="bracket-layout-controls"><label class="field"><span>PARTIDA</span><select id="bracketMatch-'+ev.id+'">'+matchOptions+'</select></label><label class="field"><span>ELEMENTO</span><select id="bracketField-'+ev.id+'"><option value="logo_a">Logo da Line A</option><option value="score_a">Placar A</option><option value="logo_b">Logo da Line B</option><option value="score_b">Placar B</option><option value="champion_logo">Logo do campeão (vencedor da partida final)</option></select></label><label class="field"><span>TAMANHO DA LOGO (%)</span><input id="bracketSlotSize-'+ev.id+'" type="number" min="4" max="25" step="1" value="12"></label></div><div class="bracket-layout-stage" data-bracket-stage><img src="'+escapeHtml(ev.imagem_modelo_chaveamento_url)+'" alt="Modelo do chaveamento">'+bracketMarkers+'</div><small class="bracket-layout-hint">Toque na arte para marcar ou alterar a posição selecionada.</small><button type="button" class="button button-outline" data-clear-layout>EXCLUIR LOGO / ELEMENTO SELECIONADO</button></section>':'<p class="bracket-layout-hint">Envie primeiro a arte base do chaveamento para configurar onde aparecem as logos e os placares.</p>';
       const creationRouteOptions=orderedMatches.flatMap(x=>[{value:String(x.id)+"|line_a_id",label:x.fase+" · Jogo "+x.numero+" · Equipe 1"},{value:String(x.id)+"|line_b_id",label:x.fase+" · Jogo "+x.numero+" · Equipe 2"}]).map(o=>'<option value="'+escapeHtml(o.value)+'">'+escapeHtml(o.label)+'</option>').join("");
       const creationLineOptions=(parts||[]).map(p=>{const l=allLines.find(x=>String(x.id)===String(p.line_id));return l?'<option value="'+escapeHtml(l.id)+'">'+escapeHtml(l.nome)+'</option>':"";}).join("");
       const matchRows=orderedMatches.map(m=>{
@@ -711,7 +711,14 @@
         layoutStage.addEventListener("pointerup",finishBracketDrag);
         layoutStage.addEventListener("pointercancel",finishBracketDrag);
         layoutStage.addEventListener("click",async event=>{
-          if(event.target.closest("[data-layout-marker]"))return;
+          const clickedMarker=event.target.closest("[data-layout-marker]");
+          if(clickedMarker){
+            const matchSelect=matchWrap.querySelector("#bracketMatch-"+ev.id),fieldSelect=matchWrap.querySelector("#bracketField-"+ev.id);
+            if(matchSelect)matchSelect.value=clickedMarker.dataset.matchId;
+            if(fieldSelect)fieldSelect.value=clickedMarker.dataset.layoutField;
+            setMessage("dashboardMessage","Elemento selecionado. Use EXCLUIR ELEMENTO SELECIONADO para apagar esta posição.");
+            return;
+          }
           const rect=layoutStage.querySelector(":scope > img").getBoundingClientRect();
           const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
           if(!matchId){setMessage("dashboardMessage","Cadastre uma partida antes de posicionar elementos.",true);return;}
@@ -722,8 +729,11 @@
         });
         matchWrap.querySelector("[data-clear-layout]")?.addEventListener("click",async()=>{
           const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
-          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(next[matchId]){delete next[matchId][field];if(!Object.keys(next[matchId]).length)delete next[matchId];}
-          if(await persistLayout(next))layoutStage.querySelectorAll('[data-layout-marker][data-match-id="'+CSS.escape(String(matchId))+'"][data-layout-field="'+field+'"]').forEach(el=>el.remove());
+          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));
+          if(!next[matchId]||!next[matchId][field]){setMessage("dashboardMessage","Não existe elemento nessa posição selecionada.",true);return;}
+          if(!confirm("Excluir esta logo/posição da arte?"))return;
+          delete next[matchId][field];if(!Object.keys(next[matchId]).length)delete next[matchId];
+          if(await persistLayout(next)){layoutStage.querySelectorAll('[data-layout-marker][data-match-id="'+CSS.escape(String(matchId))+'"][data-layout-field="'+field+'"]').forEach(el=>el.remove());setMessage("dashboardMessage","Elemento removido da arte.");}
         });
       }
       matchWrap.querySelector("[data-match-form]").addEventListener("submit",async e=>{
