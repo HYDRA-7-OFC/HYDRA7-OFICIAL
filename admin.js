@@ -566,7 +566,7 @@
         const lineId=field==="logo_a"?m.line_a_id:field==="logo_b"?m.line_b_id:null;
         const line=allLines.find(l=>String(l.id)===String(lineId));
         const content=field==="logo_a"||field==="logo_b"?(line?.logo_url?'<img src="'+escapeHtml(line.logo_url)+'" alt="">':'<b>'+escapeHtml((line?.nome||"?").slice(0,3))+'</b>'):'<b>'+escapeHtml(field==="score_a"?(m.pontos_a??"—"):(m.pontos_b??"—"))+'</b>';
-        return '<span class="bracket-layout-marker '+(field.startsWith("logo")?"logo":"score")+'" data-layout-marker style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'<small>'+escapeHtml(m.fase)+' · '+(field==="logo_a"?"A":field==="logo_b"?"B":field==="score_a"?"P.A":"P.B")+'</small></span>';
+        return '<span class="bracket-layout-marker '+(field.startsWith("logo")?"logo":"score")+'" data-layout-marker data-match-id="'+escapeHtml(m.id)+'" data-layout-field="'+field+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'<small>'+escapeHtml(m.fase)+' · '+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")+'</small></span>';
       }).join("")).join("");
       const matchOptions=(matches||[]).map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.fase)+' · Jogo '+escapeHtml(m.numero)+'</option>').join("");
       const layoutEditor=ev.imagem_modelo_chaveamento_url?'<section class="bracket-layout-editor"><h4>POSICIONAR LOGOS E PLACARES NA ARTE</h4><p>Escolha a partida e o elemento. Depois toque no ponto da arte onde ele deve aparecer. Você pode reposicionar quantas vezes precisar.</p><div class="bracket-layout-controls"><label class="field"><span>PARTIDA</span><select id="bracketMatch-'+ev.id+'">'+matchOptions+'</select></label><label class="field"><span>ELEMENTO</span><select id="bracketField-'+ev.id+'"><option value="logo_a">Logo da Line A</option><option value="score_a">Placar A</option><option value="logo_b">Logo da Line B</option><option value="score_b">Placar B</option></select></label></div><div class="bracket-layout-stage" data-bracket-stage><img src="'+escapeHtml(ev.imagem_modelo_chaveamento_url)+'" alt="Modelo do chaveamento">'+bracketMarkers+'</div><small class="bracket-layout-hint">Toque na arte para marcar ou alterar a posição selecionada.</small><button type="button" class="button button-outline" data-clear-layout>REMOVER POSIÇÃO SELECIONADA</button></section>':'<p class="bracket-layout-hint">Envie primeiro a arte base do chaveamento para configurar onde aparecem as logos e os placares.</p>';
@@ -579,21 +579,39 @@
       matchWrap.innerHTML='<h4>PARTIDAS / CHAVEAMENTO</h4><form class="champ-match-form" data-match-form="'+ev.id+'"><label class="field"><span>FASE</span><input name="fase" required placeholder="Oitavas, semifinal, final..."></label><label class="field"><span>NÚMERO DO JOGO</span><input name="numero" type="number" min="1" value="'+((matches||[]).length+1)+'"></label><label class="field"><span>LINE A (OPCIONAL)</span><select name="line_a"><option value="">A definir</option>'+participantOpts+'</select></label><label class="field"><span>LINE B (OPCIONAL)</span><select name="line_b"><option value="">A definir</option>'+participantOpts+'</select></label><label class="field"><span>VENCEDOR AVANÇA PARA</span><select name="proxima_partida_id"><option value="">Não definir agora</option>'+nextMatchOptions+'</select></label><label class="field"><span>VAGA NA PRÓXIMA PARTIDA</span><select name="vaga_vencedor"><option value="line_a_id">Line A</option><option value="line_b_id">Line B</option></select></label><button class="button button-red" type="submit">CADASTRAR PARTIDA</button></form><div class="champ-match-list">'+matchRows+'</div>'+layoutEditor;
       const layoutStage=matchWrap.querySelector("[data-bracket-stage]");
       if(layoutStage){
-        const saveLayout=async(nextLayout)=>{
+        const persistLayout=async(nextLayout)=>{
           const {error}=await db.from("campeonatos_f7").update({chaveamento_layout:nextLayout}).eq("id",ev.id);
           if(error){setMessage("dashboardMessage","Não foi possível salvar as posições: "+error.message,true);return false;}
-          ev.chaveamento_layout=nextLayout;setMessage("dashboardMessage","Posição salva na arte.");await renderChampionshipManager();return true;
+          ev.chaveamento_layout=nextLayout;setMessage("dashboardMessage","Posição salva. O editor continua aberto.");return true;
+        };
+        const drawMarker=(matchId,field,pos)=>{
+          layoutStage.querySelectorAll('[data-layout-marker][data-match-id="'+CSS.escape(String(matchId))+'"][data-layout-field="'+field+'"]').forEach(el=>el.remove());
+          const match=(matches||[]).find(m=>String(m.id)===String(matchId));
+          const lineId=field==="logo_a"?match?.line_a_id:field==="logo_b"?match?.line_b_id:null;
+          const line=allLines.find(l=>String(l.id)===String(lineId));
+          const isLogo=field==="logo_a"||field==="logo_b";
+          const content=isLogo?(line?.logo_url?'<img src="'+escapeHtml(line.logo_url)+'" alt="">':'<b>'+escapeHtml((line?.nome||"?").slice(0,3))+'</b>'):'<b>'+escapeHtml(field==="score_a"?(match?.pontos_a??"—"):(match?.pontos_b??"—"))+'</b>';
+          const marker=document.createElement("span");
+          marker.className="bracket-layout-marker "+(isLogo?"logo":"score");
+          marker.dataset.layoutMarker="";marker.dataset.matchId=String(matchId);marker.dataset.layoutField=field;
+          marker.style.left=pos.x+"%";marker.style.top=pos.y+"%";
+          marker.innerHTML=content+'<small>'+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")+'</small>';
+          layoutStage.appendChild(marker);
         };
         layoutStage.addEventListener("click",async event=>{
-          const rect=layoutStage.getBoundingClientRect(),matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
+          if(event.target.closest("[data-layout-marker]"))return;
+          const image=layoutStage.querySelector(":scope > img"),rect=image.getBoundingClientRect();
+          const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
           if(!matchId){setMessage("dashboardMessage","Cadastre uma partida antes de posicionar elementos.",true);return;}
-          const x=Number(((event.clientX-rect.left)/rect.width*100).toFixed(2)),y=Number(((event.clientY-rect.top)/rect.height*100).toFixed(2));
-          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(!next[matchId])next[matchId]={};next[matchId][field]={x,y};await saveLayout(next);
+          const x=Number(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100)).toFixed(2));
+          const y=Number(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)).toFixed(2));
+          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(!next[matchId])next[matchId]={};next[matchId][field]={x,y};
+          if(await persistLayout(next))drawMarker(matchId,field,{x,y});
         });
         matchWrap.querySelector("[data-clear-layout]")?.addEventListener("click",async()=>{
           const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
           const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(next[matchId]){delete next[matchId][field];if(!Object.keys(next[matchId]).length)delete next[matchId];}
-          await saveLayout(next);
+          if(await persistLayout(next))layoutStage.querySelectorAll('[data-layout-marker][data-match-id="'+CSS.escape(String(matchId))+'"][data-layout-field="'+field+'"]').forEach(el=>el.remove());
         });
       }
       matchWrap.querySelector("[data-match-form]").addEventListener("submit",async e=>{
