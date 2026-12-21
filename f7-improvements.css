@@ -529,3 +529,9 @@
 .admin-line-logo-action{display:inline-flex;align-items:center;justify-content:center;min-height:40px;padding:0 15px;background:#e71932;border:1px solid #ff6475;border-radius:7px;color:#fff!important;font-size:11px!important;font-weight:900;letter-spacing:.5px}
 .admin-line-logo-upload input[type=file]{display:block;width:100%;max-width:360px;min-height:38px;padding:7px;background:#090b10;border:1px solid #454b58;border-radius:7px;cursor:pointer}
 .admin-line-logo-upload small{max-width:440px;line-height:1.5}
+
+
+/* Arrastar logos diretamente no editor do chaveamento */
+.bracket-layout-stage .bracket-layout-marker.logo{pointer-events:auto;cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none}
+.bracket-layout-stage .bracket-layout-marker.logo.dragging{cursor:grabbing;z-index:20;box-shadow:0 0 0 3px rgba(245,215,125,.35),0 8px 22px rgba(0,0,0,.8)}
+.bracket-layout-stage .bracket-layout-marker.logo img{pointer-events:none}
