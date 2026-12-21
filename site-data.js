@@ -129,8 +129,7 @@
     const bracketMatchesSafe=bracketError?[]:(bracketMatches||[]);
     const bracketLinesSafe=bracketLinesError?[]:(bracketLines||[]);
     $("publicChampionships").innerHTML='<h3 class="public-subheading">CAMPEONATOS</h3>'+champ.map(c=>{
-      const stages=[["ARTE BASE DO CHAVEAMENTO",c.imagem_modelo_chaveamento_url],["CHAVEAMENTO",c.imagem_chaveamento_url],["SEMIFINAL",c.imagem_semifinal_url],["FINAL",c.imagem_final_url],["CAMPEÃO",c.imagem_campeao_url]];
-      const gallery=stages.filter(x=>x[1]).map(x=>'<figure class="public-champ-image"><img src="'+esc(x[1])+'" alt="'+x[0]+' - '+esc(c.nome)+'" loading="lazy"><figcaption>'+x[0]+'</figcaption></figure>').join("");
+      
       const matches=bracketMatchesSafe.filter(m=>String(m.campeonato_id)===String(c.id));
       const linesById=id=>bracketLinesSafe.find(l=>String(l.id)===String(id));
       const overlays=matches.map(m=>Object.entries(c.chaveamento_layout?.[String(m.id)]||{}).map(([field,pos])=>{
@@ -140,7 +139,7 @@
         return '<span class="public-bracket-overlay '+(isLogo?"logo":"score")+'" title="'+esc(pos.label||"")+'" aria-label="'+esc(pos.label||"Espaço do chaveamento")+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%;--slot-size:'+Math.max(4,Math.min(25,Number(pos.size)||12))+'%">'+content+'</span>';
       }).join("")).join("");
       const liveBracket=c.imagem_modelo_chaveamento_url?'<figure class="public-champ-image public-bracket-live"><div class="public-bracket-stage"><img src="'+esc(c.imagem_modelo_chaveamento_url)+'" alt="Chaveamento '+esc(c.nome)+'" loading="lazy">'+overlays+'</div><figcaption>CHAVEAMENTO ATUALIZADO</figcaption></figure>':"";
-      return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),liveBracket+(gallery?'<div class="public-champ-gallery">'+gallery+'</div>':""));
+      return card(c.nome,c.colocacao||"",[c.descricao,c.data_inicio? "Início: "+c.data_inicio:"",c.data_fim?"Término: "+c.data_fim:""].filter(Boolean).join(" • "),liveBracket);
     }).join("");
   }
   async function loadNews(){
