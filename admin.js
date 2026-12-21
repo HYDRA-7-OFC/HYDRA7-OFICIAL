@@ -566,10 +566,10 @@
         const lineId=field==="logo_a"?m.line_a_id:field==="logo_b"?m.line_b_id:null;
         const line=allLines.find(l=>String(l.id)===String(lineId));
         const content=field==="logo_a"||field==="logo_b"?(line?.logo_url?'<img src="'+escapeHtml(line.logo_url)+'" alt="">':'<b>'+escapeHtml((line?.nome||"?").slice(0,3))+'</b>'):'<b>'+escapeHtml(field==="score_a"?(m.pontos_a??"—"):(m.pontos_b??"—"))+'</b>';
-        return '<span class="bracket-layout-marker '+(field.startsWith("logo")?"logo":"score")+'" data-layout-marker data-match-id="'+escapeHtml(m.id)+'" data-layout-field="'+field+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'<small>'+escapeHtml(m.fase)+' · '+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")+'</small></span>';
+        return '<span class="bracket-layout-marker '+(field.startsWith("logo")?"logo":"score")+'" data-layout-marker data-match-id="'+escapeHtml(m.id)+'" data-layout-field="'+field+'" style="left:'+Math.max(0,Math.min(100,Number(pos.x)||0))+'%;top:'+Math.max(0,Math.min(100,Number(pos.y)||0))+'%">'+content+'<small>'+escapeHtml(pos.label||m.fase+" · "+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B"))+'</small></span>';
       }).join("")).join("");
       const matchOptions=(matches||[]).map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.fase)+' · Jogo '+escapeHtml(m.numero)+'</option>').join("");
-      const layoutEditor=ev.imagem_modelo_chaveamento_url?'<section class="bracket-layout-editor"><h4>POSICIONAR LOGOS E PLACARES NA ARTE</h4><p>Escolha a partida e o elemento. Depois toque no ponto da arte onde ele deve aparecer. Você pode reposicionar quantas vezes precisar.</p><div class="bracket-layout-controls"><label class="field"><span>PARTIDA</span><select id="bracketMatch-'+ev.id+'">'+matchOptions+'</select></label><label class="field"><span>ELEMENTO</span><select id="bracketField-'+ev.id+'"><option value="logo_a">Logo da Line A</option><option value="score_a">Placar A</option><option value="logo_b">Logo da Line B</option><option value="score_b">Placar B</option></select></label></div><div class="bracket-layout-stage" data-bracket-stage><img src="'+escapeHtml(ev.imagem_modelo_chaveamento_url)+'" alt="Modelo do chaveamento">'+bracketMarkers+'</div><small class="bracket-layout-hint">Toque na arte para marcar ou alterar a posição selecionada.</small><button type="button" class="button button-outline" data-clear-layout>REMOVER POSIÇÃO SELECIONADA</button></section>':'<p class="bracket-layout-hint">Envie primeiro a arte base do chaveamento para configurar onde aparecem as logos e os placares.</p>';
+      const layoutEditor=ev.imagem_modelo_chaveamento_url?'<section class="bracket-layout-editor"><h4>POSICIONAR LOGOS E PLACARES NA ARTE</h4><p>Escolha a partida e o elemento. Depois toque no ponto da arte onde ele deve aparecer. Você pode reposicionar quantas vezes precisar.</p><div class="bracket-layout-controls"><label class="field"><span>PARTIDA</span><select id="bracketMatch-'+ev.id+'">'+matchOptions+'</select></label><label class="field"><span>ELEMENTO</span><select id="bracketField-'+ev.id+'"><option value="logo_a">Logo da Line A</option><option value="score_a">Placar A</option><option value="logo_b">Logo da Line B</option><option value="score_b">Placar B</option></select></label><label class="field"><span>NOME DO ESPAÇO</span><input id="bracketSlotName-'+ev.id+'" maxlength="40" placeholder="Ex.: Semi 1 · Line A"></label></div><div class="bracket-layout-stage" data-bracket-stage><img src="'+escapeHtml(ev.imagem_modelo_chaveamento_url)+'" alt="Modelo do chaveamento">'+bracketMarkers+'</div><small class="bracket-layout-hint">Toque na arte para marcar ou alterar a posição selecionada.</small><button type="button" class="button button-outline" data-clear-layout>REMOVER POSIÇÃO SELECIONADA</button></section>':'<p class="bracket-layout-hint">Envie primeiro a arte base do chaveamento para configurar onde aparecem as logos e os placares.</p>';
       const nextMatchOptions=(matches||[]).map(m=>'<option value="'+escapeHtml(m.id)+'">'+escapeHtml(m.fase)+' · Jogo '+escapeHtml(m.numero)+'</option>').join("");
       const matchRows=(matches||[]).map(m=>{
         const lineA=allLines.find(l=>String(l.id)===String(m.line_a_id)),lineB=allLines.find(l=>String(l.id)===String(m.line_b_id));
@@ -595,7 +595,7 @@
           marker.className="bracket-layout-marker "+(isLogo?"logo":"score");
           marker.dataset.layoutMarker="";marker.dataset.matchId=String(matchId);marker.dataset.layoutField=field;
           marker.style.left=pos.x+"%";marker.style.top=pos.y+"%";
-          marker.innerHTML=content+'<small>'+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")+'</small>';
+          marker.innerHTML=content+'<small>'+escapeHtml(pos.label||((match?.fase||"PARTIDA")+" · "+(field==="logo_a"?"LOGO A":field==="logo_b"?"LOGO B":field==="score_a"?"PLACAR A":"PLACAR B")))+'</small>';
           layoutStage.appendChild(marker);
         };
         layoutStage.addEventListener("click",async event=>{
@@ -605,8 +605,8 @@
           if(!matchId){setMessage("dashboardMessage","Cadastre uma partida antes de posicionar elementos.",true);return;}
           const x=Number(Math.max(0,Math.min(100,(event.clientX-rect.left)/rect.width*100)).toFixed(2));
           const y=Number(Math.max(0,Math.min(100,(event.clientY-rect.top)/rect.height*100)).toFixed(2));
-          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(!next[matchId])next[matchId]={};next[matchId][field]={x,y};
-          if(await persistLayout(next))drawMarker(matchId,field,{x,y});
+          const next=JSON.parse(JSON.stringify(ev.chaveamento_layout||{}));if(!next[matchId])next[matchId]={};const label=matchWrap.querySelector("#bracketSlotName-"+ev.id)?.value.trim()||((matches||[]).find(m=>String(m.id)===String(matchId))?.fase||"Partida")+" · "+(field==="logo_a"?"Line A":field==="logo_b"?"Line B":field==="score_a"?"Placar A":"Placar B");next[matchId][field]={x,y,label};
+          if(await persistLayout(next))drawMarker(matchId,field,{x,y,label});
         });
         matchWrap.querySelector("[data-clear-layout]")?.addEventListener("click",async()=>{
           const matchId=matchWrap.querySelector("#bracketMatch-"+ev.id).value,field=matchWrap.querySelector("#bracketField-"+ev.id).value;
