@@ -122,6 +122,12 @@
       if(button){button.disabled=true;button.textContent="REMOVENDO...";}
       setMessage("dashboardMessage","Removendo membro do site...");
       try {
+        const {data:memberToRemove,error:memberLookupError}=await db.from("membros_f7").select("nick,id_jogo").eq("id",id).maybeSingle();
+        if(memberLookupError || !memberToRemove) {
+          setMessage("dashboardMessage","Não foi possível identificar o membro antes da remoção: "+(memberLookupError?.message||"registro não encontrado"),true);
+          if(button){button.disabled=false;button.textContent="REMOVER DO SITE";}
+          return;
+        }
         const result=await db.from("membros_f7").update({ativo:false},{count:"exact"}).eq("id",id).eq("ativo",true);
         if(result.error) {
           const [{data:{user:currentUser}},{data:adminRecord}] = await Promise.all([
@@ -142,7 +148,19 @@
           if(button){button.disabled=false;button.textContent="REMOVER DO SITE";}
           return;
         }
-        setMessage("dashboardMessage","Membro removido do elenco oficial. A inscrição foi mantida no histórico.");
+        let syncQuery=db.from("inscricoes_f7").update({status:"Removido"}).eq("status","Aprovado");
+        if(memberToRemove.id_jogo) syncQuery=syncQuery.eq("jogador_id",String(memberToRemove.id_jogo));
+        else if(memberToRemove.nick) syncQuery=syncQuery.eq("nick",memberToRemove.nick);
+        else syncQuery=null;
+        if(syncQuery) {
+          const {error:syncError}=await syncQuery;
+          if(syncError) {
+            setMessage("dashboardMessage","Membro removido do site, mas não foi possível mover a inscrição para Membros removidos: "+syncError.message,true);
+            await loadRows();
+            return;
+          }
+        }
+        setMessage("dashboardMessage","Membro removido do elenco oficial e movido para Membros removidos no painel de inscrições.");
         await loadRows();
       } catch(err) {
         setMessage("dashboardMessage","Erro inesperado ao remover: "+(err?.message||String(err)),true);
