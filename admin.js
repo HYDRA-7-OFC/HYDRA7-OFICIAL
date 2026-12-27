@@ -826,12 +826,30 @@
     $("tableWrap").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>active==="vinculacoes"?removeRow(null,JSON.parse(decodeURIComponent(b.dataset.delete))):removeRow(b.dataset.delete)));
     $("tableWrap").querySelectorAll("[data-status]").forEach(b=>b.addEventListener("click",()=>setStatus(b.dataset.id,b.dataset.status)));
   }
+  let adminRealtimeChannel = null;
+  let adminRealtimeTimer = null;
+  function startAdminRealtime() {
+    if (adminRealtimeChannel) return;
+    const watchedTables = ["membros_f7","lines_f7","line_membros_f7","inscricoes_f7","resultados_f7","campeonatos_f7","campeonato_lines_f7","campeonato_partidas_f7","noticias_f7","advertencias_f7"];
+    adminRealtimeChannel = db.channel("hydra7-admin-live-updates")
+      .on("postgres_changes", { event: "*", schema: "public" }, payload => {
+        if (!watchedTables.includes(payload.table)) return;
+        clearTimeout(adminRealtimeTimer);
+        adminRealtimeTimer = setTimeout(() => {
+          // Do not replace a form while an administrator is editing a record or arranging a bracket.
+          if (document.querySelector(".line-modal-backdrop, .admin-editor-backdrop, .editor-modal")) return;
+          loadRows();
+        }, 450);
+      })
+      .subscribe();
+  }
+
   async function showDashboard(user) {
     const {data:admin,error}=await db.from("admins_f7").select("nome").eq("user_id",user.id).maybeSingle();
     if(error || !admin){await db.auth.signOut();setMessage("loginMessage","Esta conta não está autorizada como administradora.",true);return;}
     $("loginPanel").hidden=true;$("dashboard").hidden=false;
     $("welcome").textContent="Bem-vindo(a), "+(admin.nome||user.email)+".";
-    renderTabs();await loadRows();
+    renderTabs();await loadRows();startAdminRealtime();
   }
   $("loginForm").dataset.loginReady = "true";
   $("loginForm").addEventListener("submit",async ev=>{
