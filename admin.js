@@ -58,6 +58,8 @@
       if(!file.type.startsWith("image/")){if(status)status.textContent="Arquivo inválido. Selecione uma imagem.";newsImageInput.value="";return;}
       if(file.size>10*1024*1024){if(status)status.textContent="Imagem acima de 10 MB. Escolha uma imagem de até 10 MB.";newsImageInput.value="";return;}
       const field=newsImageInput.closest(".admin-news-image-field");
+      const emptyState=field?.querySelector(".admin-news-image-empty");
+      if(emptyState)emptyState.remove();
       let preview=field?.querySelector(".admin-news-image-preview");
       if(!preview&&field){preview=document.createElement("img");preview.className="admin-news-image-preview";preview.alt="Prévia da imagem selecionada";field.insertBefore(preview,field.querySelector(".admin-news-image-button"));}
       if(preview){if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);const objectUrl=URL.createObjectURL(file);preview.src=objectUrl;preview.dataset.objectUrl=objectUrl;}
