@@ -166,10 +166,12 @@
       return normalizedStatus(r.status)==="removido" || (!!member && member.ativo===false);
     };
     const baseVisible=filter==="AguardandoAdicao"
-      ? rows.filter(r=>normalizedStatus(r.status)==="aprovado" && !isAlreadyAdded(r) && !isRemovedFromSite(r))
+      ? rows.filter(r=>normalizedStatus(r.status)==="aprovado" && !isAlreadyAdded(r))
       : filter==="Removido"
-        ? rows.filter(isRemovedFromSite)
-        : rows.filter(r=>normalizedStatus(r.status)===normalizedStatus(filter));
+        ? rows.filter(r=>normalizedStatus(r.status)==="removido" || (isRemovedFromSite(r) && normalizedStatus(r.status)!=="aprovado"))
+        : filter==="Aprovado"
+          ? rows.filter(r=>normalizedStatus(r.status)==="aprovado" && isAlreadyAdded(r))
+          : rows.filter(r=>normalizedStatus(r.status)===normalizedStatus(filter));
     const term=normalizeSearch(searchTerm);
     const visible=baseVisible.filter(r=>{
       const textMatch=!term||normalizeSearch(r.nick).includes(term)||normalizeSearch(r.nome_completo).includes(term)||normalizeSearch(r.jogador_id).includes(term);
@@ -177,7 +179,7 @@
       return textMatch&&roleMatch;
     });
     const countPending=rows.filter(r=>(r.status||"Pendente")==="Pendente").length;
-    const countApproved=rows.filter(r=>r.status==="Aprovado").length;
+    const countApproved=rows.filter(r=>normalizedStatus(r.status)==="aprovado" && isAlreadyAdded(r)).length;
     const countRejected=rows.filter(r=>r.status==="Reprovado").length;
     const stats='<div class="admin-stats"><div class="admin-stat"><span>Total recebidas</span><strong>'+rows.length+'</strong></div><div class="admin-stat pending"><span>Pendentes</span><strong>'+countPending+'</strong></div><div class="admin-stat approved"><span>Aprovadas</span><strong>'+countApproved+'</strong></div><div class="admin-stat rejected"><span>Reprovadas</span><strong>'+countRejected+'</strong></div></div>';
     const selectionTools='<div class="application-selection-tools">'+(filter==="AguardandoAdicao" ? '<label class="application-select-all"><input type="checkbox" id="selectAllApplications"> Selecionar todas desta aba</label><button type="button" id="deleteSelectedApplications" class="button button-red" '+(selectedIds.size?"":"disabled")+'>EXCLUIR SELECIONADAS</button>' : '<button type="button" id="toggleSelection" class="button button-outline">'+(selectionMode?"CANCELAR SELEÇÃO":"SELECIONAR")+'</button>'+(selectionMode?'<label class="application-select-all"><input type="checkbox" id="selectAllApplications"> Selecionar todas desta aba</label><button type="button" id="deleteSelectedApplications" class="button button-red" '+(selectedIds.size?"":"disabled")+'>EXCLUIR SELECIONADAS ('+selectedIds.size+')</button>':""))+'</div>';
