@@ -20,7 +20,7 @@
       ["nome","Nome do campeonato","text",true],["colocacao","Colocação","text",false],["descricao","Descrição","textarea",false],["data_inicio","Data de início","date",false],["data_fim","Data de término","date",false]
     ], columns:["nome","colocacao","descricao","data_inicio","data_fim"] },
     noticias: { title:"NOTÍCIAS", desc:"Publique avisos no espaço oficial da HYDRA 7.", table:"noticias_f7", fields:[
-      ["titulo","Título","text",true],["conteudo","Conteúdo","textarea",true],["imagem_url","URL da imagem (opcional)","url",false],["publicado","Publicado","checkbox",false]
+      ["titulo","Título","text",true],["conteudo","Conteúdo","textarea",true],["imagem_url","Imagem da notícia","image",false],["publicado","Publicado","checkbox",false]
     ], columns:["titulo","conteudo","publicado","criado_em"] },
     advertencias: { title:"ADVERTÊNCIAS", desc:"Registre ocorrências administrativas dos membros.", table:"advertencias_f7", fields:[
       ["membro_id","ID do membro (opcional)","text",false],["nick","Nick","text",true],["motivo","Motivo","textarea",true],["data_advertencia","Data","date",true]
@@ -39,6 +39,7 @@
     const [name,label,type,required,options] = f;
     const val = value ?? "";
     if (type === "checkbox") return '<label class="admin-check"><input name="'+name+'" type="checkbox" '+(val===true?'checked':'')+'> '+label+'</label>';
+    if (type === "image") return '<div class="field admin-news-image-field"><span>'+label+'</span>'+(val?'<img class="admin-news-image-preview" src="'+escapeHtml(val)+'" alt="Imagem atual da notícia">':'<div class="admin-news-image-empty">Nenhuma imagem selecionada</div>')+'<label class="button button-outline admin-news-image-button">📁 ESCOLHER DA GALERIA<input name="imagem_arquivo" type="file" accept="image/jpeg,image/png,image/webp" hidden></label><small class="admin-news-image-help">JPG, PNG ou WEBP · até 10 MB. Se estiver editando, escolha outra imagem para substituir a atual.</small><p id="newsImageStatus" class="admin-message"></p></div>';
     if (type === "textarea") return '<label class="field"><span>'+label+'</span><textarea name="'+name+'" '+(required?'required':'')+' rows="3">'+escapeHtml(val)+'</textarea></label>';
     if (type === "select") return '<label class="field"><span>'+label+'</span><select name="'+name+'"><option value="">Selecione</option>'+options.map(o=>'<option '+(o===val?'selected':'')+'>'+o+'</option>').join("")+'</select></label>';
     return '<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+escapeHtml(val)+'" '+(required?'required':'')+'></label>';
@@ -46,7 +47,7 @@
   function openEditor(row=null) {
     if(active==="resultados"){openGGResultEditor();return;}
     const s=sections[active]; editingId=row?.id ?? null;
-    $("editor").innerHTML='<form id="recordForm"><div class="editor-head"><h3>'+(row?'EDITAR '+s.title:'NOVO '+(active==="lines"?"LINE":s.title.slice(0,-1)))+'</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid">'+s.fields.map(f=>renderField(f,row?.[f[0]])).join("")+'</div><div class="editor-actions"><button class="button button-red" type="submit">SALVAR LINE</button></div><p id="editorMessage" class="admin-message"></p></form>';
+    $("editor").innerHTML='<form id="recordForm"><div class="editor-head"><h3>'+(row?'EDITAR '+s.title:'NOVO '+(active==="lines"?"LINE":s.title.slice(0,-1)))+'</h3><button type="button" id="cancelEdit" class="text-button">FECHAR ×</button></div><div class="editor-grid">'+s.fields.map(f=>renderField(f,row?.[f[0]])).join("")+'</div><div class="editor-actions"><button class="button button-red" type="submit">'+(active==="noticias"?"SALVAR NOTÍCIA":"SALVAR")+'</button></div><p id="editorMessage" class="admin-message"></p></form>';
     $("editor").hidden=false;
     $("cancelEdit").addEventListener("click",()=>{$("editor").hidden=true;editingId=null;});
     $("recordForm").addEventListener("submit",saveRecord);
@@ -55,9 +56,33 @@
   async function saveRecord(ev) {
     ev.preventDefault();
     const s=sections[active], form=new FormData(ev.currentTarget), payload={};
-    s.fields.forEach(f=>{ const [name,,type]=f; if(type==="checkbox") payload[name]=!!ev.currentTarget.elements[name].checked; else { const v=form.get(name); if(v!==null && v!=="") payload[name]=type==="number"?Number(v):v; } });
+    const submitButton=ev.currentTarget.querySelector('button[type="submit"]');
+    s.fields.forEach(f=>{ const [name,,type]=f; if(type==="checkbox") payload[name]=!!ev.currentTarget.elements[name].checked; else if(type!=="image") { const v=form.get(name); if(v!==null && v!=="") payload[name]=type==="number"?Number(v):v; } });
+    if(active==="noticias") {
+      const file=ev.currentTarget.elements.imagem_arquivo?.files?.[0];
+      if(file) {
+        const status=$("newsImageStatus");
+        if(!/^image\/(jpeg|png|webp)$/.test(file.type)){if(status)status.textContent="Formato inválido. Use JPG, PNG ou WEBP.";return;}
+        if(file.size>10*1024*1024){if(status)status.textContent="Imagem acima de 10 MB. Escolha um arquivo de até 10 MB.";return;}
+        if(status)status.textContent="Enviando imagem...";
+        if(submitButton){submitButton.disabled=true;submitButton.textContent="ENVIANDO IMAGEM...";}
+        try {
+          const ext=file.type==="image/jpeg"?"jpg":file.type.split("/")[1];
+          const path="noticias/"+Date.now()+"-"+Math.random().toString(36).slice(2,8)+"."+ext;
+          const {error:uploadError}=await db.storage.from("campeonatos-f7").upload(path,file,{contentType:file.type,cacheControl:"3600",upsert:false});
+          if(uploadError)throw uploadError;
+          const {data:urlData}=db.storage.from("campeonatos-f7").getPublicUrl(path);
+          payload.imagem_url=urlData.publicUrl;
+        } catch(err) {
+          if(status)status.textContent="Não foi possível enviar a imagem: "+(err.message||"erro desconhecido");
+          if(submitButton){submitButton.disabled=false;submitButton.textContent="SALVAR NOTÍCIA";}
+          return;
+        }
+      }
+    }
+    if(submitButton){submitButton.disabled=true;submitButton.textContent="SALVANDO...";}
     const result=editingId ? await db.from(s.table).update(payload).eq("id",editingId) : await db.from(s.table).insert(payload);
-    if(result.error){$("editorMessage").textContent=result.error.message;return;}
+    if(result.error){$("editorMessage").textContent=result.error.message;if(submitButton){submitButton.disabled=false;submitButton.textContent=active==="noticias"?"SALVAR NOTÍCIA":"SALVAR";}return;}
     $("editor").hidden=true;editingId=null;setMessage("dashboardMessage",active==="lines"?"Line salva. Agora use JOGADORES no card para montar a equipe.":"Registro salvo.");loadRows();
   }
   async function setStatus(id,status) {
