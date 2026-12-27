@@ -39,7 +39,7 @@
     const [name,label,type,required,options] = f;
     const val = value ?? "";
     if (type === "checkbox") return '<label class="admin-check"><input name="'+name+'" type="checkbox" '+(val===true?'checked':'')+'> '+label+'</label>';
-    if (type === "image") return '<div class="field admin-news-image-field"><span>'+label+'</span>'+(val?'<img class="admin-news-image-preview" src="'+escapeHtml(val)+'" alt="Imagem atual da notícia">':'<div class="admin-news-image-empty">Nenhuma imagem selecionada</div>')+'<label class="button button-outline admin-news-image-button" style="position:relative;overflow:hidden">📁 ESCOLHER DA GALERIA<input name="imagem_arquivo" type="file" accept="image/*" style="position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer"></label><small class="admin-news-image-help">Selecione uma foto da galeria do celular · até 10 MB.</small><p id="newsImageStatus" class="admin-message"></p></div>';
+    if (type === "image") return '<div class="field admin-news-image-field"><span>'+label+'</span>'+(val?'<img class="admin-news-image-preview" src="'+escapeHtml(val)+'" alt="Imagem atual da notícia">':'<div class="admin-news-image-empty">Nenhuma imagem selecionada</div>')+'<input class="admin-news-image-input" name="imagem_arquivo" type="file" accept="image/jpeg,image/png,image/webp" style="display:block;width:100%;max-width:100%;padding:12px;border:1px solid #555;background:#111;color:#fff;font-size:14px"><small class="admin-news-image-help">Toque em Escolher arquivo e selecione JPG, PNG ou WEBP · até 10 MB.</small><p id="newsImageStatus" class="admin-message"></p></div>';
     if (type === "textarea") return '<label class="field"><span>'+label+'</span><textarea name="'+name+'" '+(required?'required':'')+' rows="3">'+escapeHtml(val)+'</textarea></label>';
     if (type === "select") return '<label class="field"><span>'+label+'</span><select name="'+name+'"><option value="">Selecione</option>'+options.map(o=>'<option '+(o===val?'selected':'')+'>'+o+'</option>').join("")+'</select></label>';
     return '<label class="field"><span>'+label+'</span><input name="'+name+'" type="'+type+'" value="'+escapeHtml(val)+'" '+(required?'required':'')+'></label>';
@@ -64,7 +64,7 @@
       if(!preview&&field){preview=document.createElement("img");preview.className="admin-news-image-preview";preview.alt="Prévia da imagem selecionada";field.insertBefore(preview,field.querySelector(".admin-news-image-button"));}
       if(preview){if(preview.dataset.objectUrl)URL.revokeObjectURL(preview.dataset.objectUrl);const objectUrl=URL.createObjectURL(file);preview.src=objectUrl;preview.dataset.objectUrl=objectUrl;}
       if(status)status.textContent="Imagem selecionada: "+file.name+". Toque em SALVAR NOTÍCIA para enviar.";
-      const picker=field?.querySelector(".admin-news-image-button");if(picker)picker.firstChild.textContent="📁 "+file.name+" ";
+      const empty=field?.querySelector(".admin-news-image-empty");if(empty)empty.textContent="Imagem pronta para envio";
     });
     $("editor").scrollIntoView({behavior:"smooth",block:"start"});
   }
