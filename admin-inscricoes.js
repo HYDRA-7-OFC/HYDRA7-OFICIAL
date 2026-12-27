@@ -31,6 +31,21 @@
     return v;
   };
   const message = (value,bad=false) => { $("dashboardMessage").textContent=value; $("dashboardMessage").classList.toggle("error",bad); };
+  let applicationsRealtimeChannel = null;
+  let applicationsRealtimeTimer = null;
+  function startApplicationsRealtime() {
+    if (applicationsRealtimeChannel) return;
+    applicationsRealtimeChannel = db.channel("hydra7-inscricoes-live-updates")
+      .on("postgres_changes", { event: "*", schema: "public", table: "inscricoes_f7" }, () => {
+        clearTimeout(applicationsRealtimeTimer);
+        applicationsRealtimeTimer = setTimeout(() => load(), 400);
+      })
+      .on("postgres_changes", { event: "*", schema: "public", table: "membros_f7" }, () => {
+        clearTimeout(applicationsRealtimeTimer);
+        applicationsRealtimeTimer = setTimeout(() => load(), 400);
+      })
+      .subscribe();
+  }
   async function authorize(user) {
     const {data,error}=await db.from("admins_f7").select("nome").eq("user_id",user.id).maybeSingle();
     if(error || !data) {
@@ -42,6 +57,7 @@
     $("dashboard").hidden=false;
     $("welcome").textContent="Bem-vindo(a), "+(data.nome || user.email)+".";
     await load();
+    startApplicationsRealtime();
   }
   async function exportHydraBackup() {
     const button=$("exportBackupButton");
