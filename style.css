@@ -254,3 +254,52 @@
 .hero-wordmark span{color:#d71920;-webkit-text-stroke:1px #f2f3f6}
 .brand-mark{color:#fff;border:1px solid #c7cbd4;box-shadow:2px 2px 0 #777}
 @media(max-width:850px){.hero-wordmark{right:4%;top:auto;bottom:90px;transform:none;font-size:clamp(56px,14vw,100px);opacity:.2}}
+
+
+/* Correção responsiva do campo de imagem das notícias */
+.admin-page .admin-editor,
+.admin-page .editor-grid,
+.admin-page .admin-news-image-field {
+  min-width: 0;
+  max-width: 100%;
+}
+.admin-page .admin-news-image-field {
+  grid-column: 1 / -1;
+  width: 100%;
+  overflow: hidden;
+}
+.admin-page .admin-news-image-input {
+  display: block;
+  width: 100% !important;
+  max-width: 100% !important;
+  min-width: 0 !important;
+  box-sizing: border-box !important;
+  font-size: 13px !important;
+}
+.admin-page .admin-news-image-preview {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  height: auto;
+  max-height: 420px;
+  object-fit: contain;
+  object-position: center;
+  margin: 12px 0;
+  border: 1px solid #343946;
+  border-radius: 8px;
+  box-sizing: border-box;
+}
+.admin-page .admin-news-image-help,
+.admin-page #newsImageStatus {
+  display: block;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 650px) {
+  .admin-page .editor-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .admin-page .admin-news-image-field {
+    grid-column: 1;
+  }
+}
