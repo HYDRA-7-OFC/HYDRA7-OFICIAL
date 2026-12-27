@@ -155,5 +155,19 @@
     }).join("");
     $("publicNews").classList.add("news-poster-grid");
   }
+  let publicRealtimeTimer = null;
+  const publicRealtimeChannel = db.channel("hydra7-public-site-live-updates")
+    .on("postgres_changes", { event: "*", schema: "public" }, payload => {
+      const publicTables = ["membros_f7","lines_f7","line_membros_f7","resultados_f7","campeonatos_f7","campeonato_lines_f7","campeonato_partidas_f7","noticias_f7"];
+      if (!publicTables.includes(payload.table)) return;
+      clearTimeout(publicRealtimeTimer);
+      publicRealtimeTimer = setTimeout(() => {
+        if (["membros_f7","line_membros_f7"].includes(payload.table)) loadMembers();
+        if (["lines_f7","line_membros_f7","membros_f7"].includes(payload.table)) loadLines();
+        if (["resultados_f7","membros_f7","line_membros_f7","lines_f7","campeonatos_f7","campeonato_lines_f7","campeonato_partidas_f7"].includes(payload.table)) loadResults();
+        if (payload.table === "noticias_f7") loadNews();
+      }, 350);
+    })
+    .subscribe();
   Promise.all([loadMembers(),loadLines(),loadResults(),loadNews()]);
 })();
