@@ -21,6 +21,7 @@
     const count=$("activeMemberCount");if(count){const result=await db.from("membros_f7").select("id",{count:"exact",head:true}).eq("ativo",true);count.textContent=result.error?"TOTAL DE MEMBROS ATIVOS INDISPONÍVEL":(result.count??data?.length??0)+" MEMBROS ATIVOS";}
     if(!data?.length){empty("publicMembers","ELENCO EM ORGANIZAÇÃO","Os integrantes oficiais da HYDRA 7 serão apresentados aqui.");return;}
     const search=$("publicMemberSearch"), role=$("publicMemberRole");
+    let showAllMembers=false;
     const render=()=>{
       const term=normalizeSearch(search?.value||"");
       const selected=role?.value||"";
@@ -31,18 +32,30 @@
         const matchesRole=!selected||roleKey(m.funcao)===selected;
         return matchesText&&matchesRole;
       });
+      const container=$("publicMembers");
       if(!filtered.length){
-        $("publicMembers").innerHTML='<div class="empty-state"><h3>NENHUM JOGADOR ENCONTRADO</h3><p>Tente outro trecho do nick ou altere o filtro de função.</p></div>';
+        container.innerHTML='<div class="empty-state"><h3>NENHUM JOGADOR ENCONTRADO</h3><p>Tente outro trecho do nick ou altere o filtro de função.</p></div>';
         return;
       }
-      $("publicMembers").innerHTML=filtered.map((m,i)=>{
+      const isMobile=window.matchMedia("(max-width: 600px)").matches;
+      const filtering=!!term||!!selected;
+      const visible=isMobile&&!showAllMembers&&!filtering?filtered.slice(0,4):filtered;
+      container.innerHTML=visible.map((m,i)=>{
         const nick=m.nick||m.nome||"Jogador HYDRA 7";
-        const initials=String(nick).trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase();
+        const initials=String(nick).trim().split(/\\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase();
         return '<article class="member-card"><div class="member-card-head"><span class="member-number">HYDRA 7 / '+String(i+1).padStart(2,"0")+'</span><span class="member-status"><i></i> ATIVO</span></div><div class="member-avatar">'+esc(initials||"HYDRA 7")+'</div><div class="member-identity"><p class="member-kicker">INTEGRANTE OFICIAL</p><h3>'+esc(nick)+'</h3>'+(m.nome&&m.nick&&m.nome!==m.nick?'<p class="member-realname">'+esc(m.nome)+'</p>':'')+'</div><div class="member-divider"></div><div class="member-tags">'+(m.funcao?'<span class="member-tag role-tag">'+esc(m.funcao)+'</span>':'')+(m.patente?'<span class="member-tag">'+esc(m.patente)+'</span>':'')+'</div>'+(m.id_jogo?'<p class="member-game-id">ID FREE FIRE <strong>'+esc(m.id_jogo)+'</strong></p>':'')+'<span class="member-watermark">HYDRA 7</span></article>';
       }).join("");
+      if(isMobile&&!filtering&&filtered.length>4){
+        const button=document.createElement("button");
+        button.type="button";
+        button.className="members-expand-button";
+        button.textContent=showAllMembers?"MOSTRAR MENOS":"VER TODOS OS "+filtered.length+" MEMBROS";
+        button.addEventListener("click",()=>{showAllMembers=!showAllMembers;render();});
+        container.appendChild(button);
+      }
     };
-    search?.addEventListener("input",render);
-    role?.addEventListener("change",render);
+    search?.addEventListener("input",()=>{showAllMembers=false;render();});
+    role?.addEventListener("change",()=>{showAllMembers=false;render();});
     render();
   }
   async function loadLines(){
