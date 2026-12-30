@@ -42,7 +42,7 @@
       const visible=isMobile&&!showAllMembers&&!filtering?filtered.slice(0,4):filtered;
       container.innerHTML=visible.map((m,i)=>{
         const nick=m.nick||m.nome||"Jogador HYDRA 7";
-        const initials=String(nick).trim().split(/\\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase();
+        const initials=String(nick).trim().split(/\s+/).slice(0,2).map(part=>part[0]||"").join("").toUpperCase();
         return '<article class="member-card"><div class="member-card-head"><span class="member-number">HYDRA 7 / '+String(i+1).padStart(2,"0")+'</span><span class="member-status"><i></i> ATIVO</span></div><div class="member-avatar">'+esc(initials||"HYDRA 7")+'</div><div class="member-identity"><p class="member-kicker">INTEGRANTE OFICIAL</p><h3>'+esc(nick)+'</h3>'+(m.nome&&m.nick&&m.nome!==m.nick?'<p class="member-realname">'+esc(m.nome)+'</p>':'')+'</div><div class="member-divider"></div><div class="member-tags">'+(m.funcao?'<span class="member-tag role-tag">'+esc(m.funcao)+'</span>':'')+(m.patente?'<span class="member-tag">'+esc(m.patente)+'</span>':'')+'</div>'+(m.id_jogo?'<p class="member-game-id">ID FREE FIRE <strong>'+esc(m.id_jogo)+'</strong></p>':'')+'<span class="member-watermark">HYDRA 7</span></article>';
       }).join("");
       if(isMobile&&!filtering&&filtered.length>4){
