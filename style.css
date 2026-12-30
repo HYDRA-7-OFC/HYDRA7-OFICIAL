@@ -303,3 +303,14 @@
     grid-column: 1;
   }
 }
+
+/* Elenco público compacto no celular */
+.members-expand-button{
+  grid-column:1/-1;justify-self:center;min-height:46px;margin:8px auto 0;padding:13px 22px;
+  background:linear-gradient(110deg,#291219,#171a22);border:1px solid #8b2635;
+  border-radius:7px;color:#ff929b;font-size:10px;font-weight:900;letter-spacing:1px;
+  cursor:pointer;transition:background .2s,border-color .2s,transform .2s;
+}
+.members-expand-button:hover{background:#35131c;border-color:#f0182d}
+.members-expand-button:active{transform:scale(.98)}
+@media(min-width:601px){.members-expand-button{display:none}}
